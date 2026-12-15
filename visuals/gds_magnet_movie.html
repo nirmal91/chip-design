@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2 min-w-0">
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[var(--card-border)] text-xs">
+      <span class="font-semibold text-[var(--foreground)]">Auto-Playing Visual: G (Gate), S (Source), D (Drain) Inside NMOS & PMOS</span>
+      <span id="g-badge" class="font-mono font-bold px-2 py-0.5 rounded border">Gate Input: 0V (Low)</span>
+    </div>
+
+    <div class="w-full overflow-x-auto">
+      <canvas id="gds" width="600" height="270" class="w-full max-w-[600px] mx-auto block rounded-lg border border-[var(--card-border)]"></canvas>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+      <span><strong class="text-[var(--foreground)]">G</strong> = Input handle</span>
+      <span><strong class="text-[var(--foreground)]">S</strong> = Bolted to Power (3.3V) or Ground (0V)</span>
+      <span><strong class="text-[var(--foreground)]">D</strong> = Output side</span>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gds');
+    const ctx = canvas.getContext('2d');
+
+    let c = {};
+    function readTheme() {
+      const s = getComputedStyle(document.documentElement);
+      const get = (v, fb) => s.getPropertyValue(v).trim() || fb;
+      c = {
+        bg: get('--card', '#18181b'),
+        surface: get('--background', '#09090b'),
+        fg: get('--foreground', '#f4f4f5'),
+        muted: get('--muted-foreground', '#a1a1aa'),
+        border: get('--border', '#3f3f46'),
+        primary: get('--primary', '#3b82f6'),
+        success: get('--success', '#22c55e'),
+        warning: get('--warning', '#f59e0b'),
+        error: get('--error', '#ef4444')
+      };
+    }
+    readTheme();
+    window.addEventListener('themechange', readTheme);
+
+    const LOOP_MS = 8000; // 4s at Gate=0V, 4s at Gate=3.3V
+    const t0 = performance.now();
+
+    function drawTransistorCard(x, y, w, h, isPMOS, gateHigh, now) {
+      const isOn = isPMOS ? !gateHigh : gateHigh;
+      const accent = isPMOS ? c.success : c.primary;
+      const activeCol = isOn ? accent : c.border;
+
+      // Card container
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, 10);
+      ctx.fillStyle = c.bg;
+      ctx.fill();
+      ctx.strokeStyle = activeCol;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Header
+      ctx.font = 'bold 13px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = accent;
+      ctx.fillText(isPMOS ? 'PMOS (Pour 1)' : 'NMOS (Nothing 0)', x + 12, y + 22);
+
+      ctx.font = 'bold 12px monospace';
+      ctx.textAlign = 'right';
+      ctx.fillStyle = isOn ? accent : c.muted;
+      ctx.fillText(isOn ? 'ON (Bridge!)' : 'OFF (Blocked)', x + w - 12, y + 22);
+
+      // Silicon cross-section box
+      const bx = x + 22;
+      const by = y + 92;
+      const bw = w - 44;
+      const bh = 86;
+
+      // G (Gate) wire & metal plate on top
+      const gx = bx + bw / 2;
+      const gateCol = gateHigh ? c.warning : c.muted;
+      ctx.strokeStyle = gateCol;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(gx, y + 36);
+      ctx.lineTo(gx, by - 16);
+      ctx.stroke();
+
+      // Gate label
+      ctx.font = 'bold 12px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = gateCol;
+      ctx.fillText(gateHigh ? 'G = 3.3V (+)' : 'G = 0V', gx, y + 50);
+
+      // Metal gate plate
+      ctx.fillStyle = gateCol;
+      ctx.fillRect(bx + 54, by - 16, bw - 108, 9);
+
+      // Oxide glass insulator strip
+      ctx.fillStyle = c.border;
+      ctx.fillRect(bx + 50, by - 7, bw - 100, 7);
+      ctx.font = '11px sans-serif';
+      ctx.fillStyle = c.muted;
+      ctx.fillText('glass insulator', gx, by - 20);
+
+      // Silicon base body
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 6);
+      ctx.fillStyle = c.surface;
+      ctx.fill();
+      ctx.strokeStyle = c.border;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Left pocket: S (Source), Right pocket: D (Drain)
+      const pW = 54, pH = 44;
+      // Source pocket
+      ctx.fillStyle = accent;
+      ctx.globalAlpha = 0.25;
+      ctx.fillRect(bx + 2, by + 2, pW, pH);
+      ctx.fillRect(bx + bw - pW - 2, by + 2, pW, pH);
+      ctx.globalAlpha = 1;
+
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(bx + 2, by + 2, pW, pH);
+      ctx.strokeRect(bx + bw - pW - 2, by + 2, pW, pH);
+
+      // S & D big letters inside pockets
+      ctx.font = 'bold 14px monospace';
+      ctx.fillStyle = c.fg;
+      ctx.textAlign = 'center';
+      ctx.fillText('S', bx + 2 + pW / 2, by + 22);
+      ctx.fillText('D', bx + bw - 2 - pW / 2, by + 22);
+
+      ctx.font = '11px monospace';
+      ctx.fillStyle = accent;
+      ctx.fillText(isPMOS ? '3.3V' : '0V', bx + 2 + pW / 2, by + 38);
+      ctx.fillText('Out', bx + bw - 2 - pW / 2, by + 38);
+
+      // Channel / Bridge between S and D!
+      const chX = bx + pW + 2;
+      const chW = bw - 2 * pW - 4;
+      const chargeSign = isPMOS ? '+' : '−';
+
+      if (isOn) {
+        // Glowing conducting bridge!
+        ctx.fillStyle = accent;
+        ctx.globalAlpha = 0.28;
+        ctx.fillRect(chX, by + 2, chW, 24);
+        ctx.globalAlpha = 1;
+
+        // Animated moving charges flowing through the bridge!
+        const speed = (now * 0.0007) % 1;
+        for (let i = 0; i < 4; i++) {
+          const frac = (i / 4 + speed) % 1;
+          const px = isPMOS
+            ? chX + frac * chW              // S (3.3V) -> D (Out)
+            : chX + (1 - frac) * chW;       // D (Out) -> S (0V)
+          const py = by + 14;
+          ctx.beginPath();
+          ctx.arc(px, py, 7, 0, Math.PI * 2);
+          ctx.fillStyle = accent;
+          ctx.fill();
+          ctx.font = 'bold 12px monospace';
+          ctx.fillStyle = '#ffffff';
+          ctx.textAlign = 'center';
+          ctx.fillText(chargeSign, px, py + 4);
+        }
+      } else {
+        // Empty blocked gap! Scatter charges down at bottom (repelled / unattracted)
+        ctx.font = '12px monospace';
+        ctx.fillStyle = c.muted;
+        ctx.textAlign = 'center';
+        ctx.fillText('EMPTY GAP', gx, by + 20);
+
+        for (let i = 0; i < 4; i++) {
+          const px = chX + 16 + i * ((chW - 32) / 3);
+          const py = by + bh - 16;
+          ctx.beginPath();
+          ctx.arc(px, py, 6, 0, Math.PI * 2);
+          ctx.fillStyle = c.border;
+          ctx.fill();
+          ctx.font = 'bold 11px monospace';
+          ctx.fillStyle = c.muted;
+          ctx.fillText(chargeSign, px, py + 4);
+        }
+      }
+
+      // Bottom plain-English caption inside card
+      ctx.font = '12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = isOn ? c.fg : c.muted;
+      let line1 = '', line2 = '';
+      if (!isPMOS) {
+        if (isOn) {
+          line1 = '+3.3V on Gate pulls (−) charges up!';
+          line2 = 'Bridge opens: Out drains to 0V.';
+        } else {
+          line1 = '0V on Gate pulls nothing up.';
+          line2 = 'No bridge -> NMOS stays OFF.';
+        }
+      } else {
+        if (isOn) {
+          line1 = '0V on Gate pulls (+) charges up!';
+          line2 = 'Bridge opens: 3.3V pours to Out.';
+        } else {
+          line1 = '+3.3V on Gate pushes (+) away.';
+          line2 = 'No bridge -> PMOS stays OFF.';
+        }
+      }
+      ctx.fillText(line1, x + w / 2, y + h - 26);
+      ctx.fillStyle = isOn ? accent : c.muted;
+      ctx.fillText(line2, x + w / 2, y + h - 9);
+    }
+
+    let lastHigh = null;
+    function frame(now) {
+      const elapsed = (now - t0) % LOOP_MS;
+      const gateHigh = elapsed >= LOOP_MS / 2;
+
+      if (gateHigh !== lastHigh) {
+        const badge = document.getElementById('g-badge');
+        badge.textContent = gateHigh ? 'Gate Input: 3.3V (High / 1)' : 'Gate Input: 0V (Low / 0)';
+        badge.style.borderColor = gateHigh ? c.primary : c.success;
+        badge.style.color = gateHigh ? c.primary : c.success;
+        lastHigh = gateHigh;
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = c.surface;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Left: NMOS, Right: PMOS
+      drawTransistorCard(10, 10, 285, 246, false, gateHigh, now);
+      drawTransistorCard(305, 10, 285, 246, true, gateHigh, now);
+
+      // Progress bar at bottom
+      ctx.fillStyle = c.border;
+      ctx.fillRect(0, canvas.height - 4, canvas.width, 4);
+      ctx.fillStyle = gateHigh ? c.primary : c.success;
+      ctx.fillRect(0, canvas.height - 4, canvas.width * (elapsed / LOOP_MS), 4);
+
+      requestAnimationFrame(frame);
+    }
+
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

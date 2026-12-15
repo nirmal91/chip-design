@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2 min-w-0">
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[var(--card-border)] text-xs">
+      <span class="font-semibold text-[var(--foreground)]">Auto-Playing Visual: Pure Silicon vs. Phosphorus (N) vs. Boron (P)</span>
+      <span class="font-mono text-[var(--muted-foreground)]">4 outer e⁻ · 5 outer e⁻ · 3 outer e⁻</span>
+    </div>
+
+    <div class="w-full overflow-x-auto">
+      <canvas id="atoms" width="600" height="235" class="w-full max-w-[600px] mx-auto block rounded-lg border border-[var(--card-border)]"></canvas>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+      <span><strong class="text-[var(--primary)]">Phosphorus (5)</strong> = 1 extra roaming <strong class="text-[var(--primary)]">(−)</strong></span>
+      <span><strong class="text-[var(--success)]">Boron (3)</strong> = 1 hopping empty seat <strong class="text-[var(--success)]">(+)</strong></span>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('atoms');
+    const ctx = canvas.getContext('2d');
+
+    let c = {};
+    function readTheme() {
+      const s = getComputedStyle(document.documentElement);
+      const get = (v, fb) => s.getPropertyValue(v).trim() || fb;
+      c = {
+        bg: get('--card', '#18181b'),
+        surface: get('--background', '#09090b'),
+        fg: get('--foreground', '#f4f4f5'),
+        muted: get('--muted-foreground', '#a1a1aa'),
+        border: get('--border', '#3f3f46'),
+        primary: get('--primary', '#3b82f6'),
+        success: get('--success', '#22c55e'),
+        warning: get('--warning', '#f59e0b')
+      };
+    }
+    readTheme();
+    window.addEventListener('themechange', readTheme);
+
+    function drawLattice(px, py, pw, ph, mode, now) {
+      // mode: 'SI' | 'N' | 'P'
+      const accent = mode === 'N' ? c.primary : (mode === 'P' ? c.success : c.muted);
+
+      // Card box
+      ctx.beginPath();
+      ctx.roundRect(px, py, pw, ph, 10);
+      ctx.fillStyle = c.bg;
+      ctx.fill();
+      ctx.strokeStyle = mode === 'SI' ? c.border : accent;
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      // Header
+      ctx.font = 'bold 12px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = mode === 'SI' ? c.fg : accent;
+      const titles = {
+        SI: '1. Pure Silicon (4)',
+        N:  '2. + Phosphorus (5)',
+        P:  '3. + Boron (3)'
+      };
+      ctx.fillText(titles[mode], px + pw / 2, py + 20);
+
+      // 3x3 atom grid coordinates
+      const gx0 = px + 42;
+      const gy0 = py + 54;
+      const stepX = 52;
+      const stepY = 46;
+
+      // Draw bonds (hands holding hands)
+      ctx.strokeStyle = c.border;
+      ctx.lineWidth = 2;
+      for (let r = 0; r < 3; r++) {
+        for (let col = 0; col < 3; col++) {
+          const x = gx0 + col * stepX;
+          const y = gy0 + r * stepY;
+          if (col < 2) {
+            ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + stepX, y); ctx.stroke();
+          }
+          if (r < 2) {
+            ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + stepY); ctx.stroke();
+          }
+        }
+      }
+
+      // Draw 3x3 atoms
+      for (let r = 0; r < 3; r++) {
+        for (let col = 0; col < 3; col++) {
+          const x = gx0 + col * stepX;
+          const y = gy0 + r * stepY;
+          const isCenter = (r === 1 && col === 1);
+
+          ctx.beginPath();
+          ctx.arc(x, y, isCenter ? 14 : 11, 0, Math.PI * 2);
+          ctx.fillStyle = (isCenter && mode !== 'SI') ? accent : c.surface;
+          ctx.fill();
+          ctx.strokeStyle = (isCenter && mode !== 'SI') ? accent : c.border;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.font = 'bold 11px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = (isCenter && mode !== 'SI') ? '#ffffff' : c.muted;
+          const label = isCenter ? (mode === 'N' ? 'P' : (mode === 'P' ? 'B' : 'Si')) : 'Si';
+          ctx.fillText(label, x, y + 4);
+        }
+      }
+
+      // Animated extra (−) electron roaming freely in N-type!
+      if (mode === 'N') {
+        const ang = now * 0.0022;
+        const ex = (gx0 + stepX) + Math.cos(ang) * 46;
+        const ey = (gy0 + stepY) + Math.sin(ang * 1.4) * 34;
+
+        // Glow ring
+        ctx.beginPath();
+        ctx.arc(ex, ey, 11, 0, Math.PI * 2);
+        ctx.fillStyle = c.primary;
+        ctx.globalAlpha = 0.25;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        ctx.beginPath();
+        ctx.arc(ex, ey, 7.5, 0, Math.PI * 2);
+        ctx.fillStyle = c.primary;
+        ctx.fill();
+        ctx.font = 'bold 12px monospace';
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.fillText('−', ex, ey + 4);
+      }
+
+      // Animated empty (+) hole hopping seat-to-seat like musical chairs in P-type!
+      if (mode === 'P') {
+        // 4 bond midpoint positions around the center & right
+        const seats = [
+          [gx0 + stepX + stepX / 2, gy0 + stepY],
+          [gx0 + stepX + stepX / 2, gy0],
+          [gx0 + stepX / 2,         gy0],
+          [gx0 + stepX / 2,         gy0 + stepY]
+        ];
+        const cycle = (now * 0.0012) % seats.length;
+        const idx = Math.floor(cycle);
+        const next = (idx + 1) % seats.length;
+        const frac = cycle - idx;
+        // Hop smoothly during last 30% of each beat so it looks like jumping seats!
+        const jump = frac > 0.7 ? (frac - 0.7) / 0.3 : 0;
+        const hx = seats[idx][0] + (seats[next][0] - seats[idx][0]) * jump;
+        const hy = seats[idx][1] + (seats[next][1] - seats[idx][1]) * jump;
+
+        // Dashed glowing empty seat (+)
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(hx, hy, 8.5, 0, Math.PI * 2);
+        ctx.fillStyle = c.surface;
+        ctx.fill();
+        ctx.setLineDash([3, 2]);
+        ctx.strokeStyle = c.success;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.font = 'bold 12px monospace';
+        ctx.fillStyle = c.success;
+        ctx.textAlign = 'center';
+        ctx.fillText('+', hx, hy + 4);
+      }
+
+      // Bottom plain-English caption
+      ctx.font = '12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = mode === 'SI' ? c.muted : c.fg;
+      const cap1 = mode === 'SI' ? 'All 4 outer e⁻ bonded.' : (mode === 'N' ? '1 extra (−) breaks free!' : '1 empty (+) seat hops!');
+      const cap2 = mode === 'SI' ? 'Locked — no flow.' : (mode === 'N' ? 'Makes N-type (NMOS)' : 'Makes P-type (PMOS)');
+      ctx.fillText(cap1, px + pw / 2, py + ph - 24);
+      ctx.fillStyle = mode === 'SI' ? c.muted : accent;
+      ctx.fillText(cap2, px + pw / 2, py + ph - 8);
+    }
+
+    function frame(now) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = c.surface;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      drawLattice(8,   10, 188, 215, 'SI', now);
+      drawLattice(206, 10, 188, 215, 'N',  now);
+      drawLattice(404, 10, 188, 215, 'P',  now);
+
+      requestAnimationFrame(frame);
+    }
+
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

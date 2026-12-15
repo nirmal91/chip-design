@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-1.5 space-y-2 min-w-0">
+    <div class="pb-1 border-b border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+      <span class="font-semibold text-[var(--foreground)]">Shared Input (G) & Shared Output (D) on One Wafer — As 2 Valves</span>
+      <span class="font-mono text-[var(--muted-foreground)]">Left = NMOS (0V Drain) · Right = PMOS (3.3V Tank)</span>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+      <!-- Panel 1: Shared Input = 0V -->
+      <div class="rounded-lg border border-[var(--success)] bg-[var(--card)] p-2 space-y-1">
+        <div class="text-xs font-mono font-bold text-[var(--success)] text-center">1. Shared Input G = 0V</div>
+        <svg viewBox="0 0 190 128" class="w-full max-w-[190px] mx-auto block">
+          <!-- Shared G wire across both -->
+          <line x1="46" y1="16" x2="144" y2="16" stroke="var(--warning)" stroke-width="2"/>
+          <line x1="46" y1="16" x2="46" y2="38" stroke="var(--warning)" stroke-width="2"/>
+          <line x1="144" y1="16" x2="144" y2="38" stroke="var(--warning)" stroke-width="2"/>
+          <text x="95" y="12" text-anchor="middle" fill="var(--warning)" font-size="11" font-family="monospace" font-weight="700">G = 0V</text>
+
+          <!-- Shared Output D bridge in middle (ACTIVE GREEN = 3.3V!) -->
+          <line x1="68" y1="48" x2="122" y2="48" stroke="var(--success)" stroke-width="4"/>
+          <line x1="68" y1="48" x2="68" y2="70" stroke="var(--border)" stroke-width="3"/>
+          <line x1="122" y1="48" x2="122" y2="70" stroke="var(--success)" stroke-width="4"/>
+          <text x="95" y="42" text-anchor="middle" fill="var(--success)" font-size="11" font-family="monospace" font-weight="700">Out D = 3.3V</text>
+
+          <!-- Wafer Base -->
+          <rect x="6" y="70" width="178" height="52" rx="6" fill="var(--background)" stroke="var(--border)" stroke-width="1.5"/>
+          <!-- Left NMOS (SHUT) -->
+          <rect x="12" y="76" width="70" height="40" rx="5" fill="var(--card)" stroke="var(--border)" stroke-width="1.8"/>
+          <text x="47" y="93" text-anchor="middle" fill="var(--muted-foreground)" font-size="11" font-family="monospace" font-weight="700">NMOS</text>
+          <text x="47" y="108" text-anchor="middle" fill="var(--muted-foreground)" font-size="11">VALVE SHUT</text>
+          <!-- Right PMOS (OPEN -> Pours 3.3V into D!) -->
+          <rect x="108" y="76" width="70" height="40" rx="5" fill="var(--success)" fill-opacity="0.2" stroke="var(--success)" stroke-width="2"/>
+          <text x="143" y="93" text-anchor="middle" fill="var(--success)" font-size="11" font-family="monospace" font-weight="700">PMOS</text>
+          <text x="143" y="108" text-anchor="middle" fill="var(--success)" font-size="11" font-weight="700">POURS 3.3V</text>
+        </svg>
+        <p class="text-xs text-[var(--muted-foreground)] text-center leading-tight">PMOS fills Shared D to <strong>3.3V (1)</strong>; NMOS blocks 0V.</p>
+      </div>
+
+      <!-- Panel 2: Shared Input = 1.65V (FORBIDDEN) -->
+      <div class="rounded-lg border-2 border-[var(--error)] bg-[var(--card)] p-2 space-y-1">
+        <div class="text-xs font-mono font-bold text-[var(--error)] text-center">2. Shared Input G = 1.65V!</div>
+        <svg viewBox="0 0 190 128" class="w-full max-w-[190px] mx-auto block">
+          <!-- Shared G wire -->
+          <line x1="46" y1="16" x2="144" y2="16" stroke="var(--error)" stroke-width="2.5"/>
+          <line x1="46" y1="16" x2="46" y2="38" stroke="var(--error)" stroke-width="2.5"/>
+          <line x1="144" y1="16" x2="144" y2="38" stroke="var(--error)" stroke-width="2.5"/>
+          <text x="95" y="12" text-anchor="middle" fill="var(--error)" font-size="11" font-family="monospace" font-weight="700">G = 1.65V (!)</text>
+
+          <!-- Shared Output D bridge (SHORT CIRCUIT RED ARROW FROM PMOS -> NMOS!) -->
+          <line x1="68" y1="48" x2="122" y2="48" stroke="var(--error)" stroke-width="5"/>
+          <line x1="68" y1="48" x2="68" y2="70" stroke="var(--error)" stroke-width="4"/>
+          <line x1="122" y1="48" x2="122" y2="70" stroke="var(--error)" stroke-width="4"/>
+          <polygon points="82,42 70,48 82,54" fill="var(--error)"/>
+          <text x="95" y="38" text-anchor="middle" fill="var(--error)" font-size="11" font-family="monospace" font-weight="700">SHORT! ???</text>
+
+          <!-- Wafer Base -->
+          <rect x="6" y="70" width="178" height="52" rx="6" fill="var(--background)" stroke="var(--error)" stroke-width="1.5"/>
+          <!-- Left NMOS (HALF ON) -->
+          <rect x="12" y="76" width="70" height="40" rx="5" fill="var(--error)" fill-opacity="0.2" stroke="var(--error)" stroke-width="2"/>
+          <text x="47" y="93" text-anchor="middle" fill="var(--error)" font-size="11" font-family="monospace" font-weight="700">NMOS</text>
+          <text x="47" y="108" text-anchor="middle" fill="var(--error)" font-size="11" font-weight="700">HALF-ON!</text>
+          <!-- Right PMOS (HALF ON) -->
+          <rect x="108" y="76" width="70" height="40" rx="5" fill="var(--error)" fill-opacity="0.2" stroke="var(--error)" stroke-width="2"/>
+          <text x="143" y="93" text-anchor="middle" fill="var(--error)" font-size="11" font-family="monospace" font-weight="700">PMOS</text>
+          <text x="143" y="108" text-anchor="middle" fill="var(--error)" font-size="11" font-weight="700">HALF-ON!</text>
+        </svg>
+        <p class="text-xs text-[var(--error)] text-center leading-tight font-medium">3.3V pours through Shared D straight into NMOS 0V -> <strong>HEAT!</strong></p>
+      </div>
+
+      <!-- Panel 3: Shared Input = 3.3V -->
+      <div class="rounded-lg border border-[var(--primary)] bg-[var(--card)] p-2 space-y-1">
+        <div class="text-xs font-mono font-bold text-[var(--primary)] text-center">3. Shared Input G = 3.3V</div>
+        <svg viewBox="0 0 190 128" class="w-full max-w-[190px] mx-auto block">
+          <!-- Shared G wire -->
+          <line x1="46" y1="16" x2="144" y2="16" stroke="var(--warning)" stroke-width="2"/>
+          <line x1="46" y1="16" x2="46" y2="38" stroke="var(--warning)" stroke-width="2"/>
+          <line x1="144" y1="16" x2="144" y2="38" stroke="var(--warning)" stroke-width="2"/>
+          <text x="95" y="12" text-anchor="middle" fill="var(--warning)" font-size="11" font-family="monospace" font-weight="700">G = 3.3V</text>
+
+          <!-- Shared Output D bridge (DRAINS LEFT INTO NMOS -> 0V!) -->
+          <line x1="68" y1="48" x2="122" y2="48" stroke="var(--primary)" stroke-width="4"/>
+          <line x1="68" y1="48" x2="68" y2="70" stroke="var(--primary)" stroke-width="4"/>
+          <line x1="122" y1="48" x2="122" y2="70" stroke="var(--border)" stroke-width="3"/>
+          <text x="95" y="42" text-anchor="middle" fill="var(--primary)" font-size="11" font-family="monospace" font-weight="700">Out D = 0.0V</text>
+
+          <!-- Wafer Base -->
+          <rect x="6" y="70" width="178" height="52" rx="6" fill="var(--background)" stroke="var(--border)" stroke-width="1.5"/>
+          <!-- Left NMOS (OPEN -> Drains D to 0V!) -->
+          <rect x="12" y="76" width="70" height="40" rx="5" fill="var(--primary)" fill-opacity="0.2" stroke="var(--primary)" stroke-width="2"/>
+          <text x="47" y="93" text-anchor="middle" fill="var(--primary)" font-size="11" font-family="monospace" font-weight="700">NMOS</text>
+          <text x="47" y="108" text-anchor="middle" fill="var(--primary)" font-size="11" font-weight="700">DRAINS 0V</text>
+          <!-- Right PMOS (SHUT) -->
+          <rect x="108" y="76" width="70" height="40" rx="5" fill="var(--card)" stroke="var(--border)" stroke-width="1.8"/>
+          <text x="143" y="93" text-anchor="middle" fill="var(--muted-foreground)" font-size="11" font-family="monospace" font-weight="700">PMOS</text>
+          <text x="143" y="108" text-anchor="middle" fill="var(--muted-foreground)" font-size="11">VALVE SHUT</text>
+        </svg>
+        <p class="text-xs text-[var(--muted-foreground)] text-center leading-tight">NMOS drains Shared D to <strong>0.0V (0)</strong>; PMOS blocks 3.3V.</p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

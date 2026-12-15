@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2.5 min-w-0">
+    <div class="pb-1.5 border-b border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+      <span class="font-semibold text-[var(--foreground)]">Battery on N | P: Same Signs PUSH, Opposite Signs PULL</span>
+      <span class="font-mono text-[var(--muted-foreground)]">N = (−) electrons · P = (+) holes</span>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <!-- Forward: Same signs on each side -> PUSH INWARD -> wall collapses! -->
+      <div class="rounded-lg border border-[var(--success)] bg-[var(--card)] p-2.5 space-y-1.5">
+        <div class="flex items-center justify-between text-xs font-mono">
+          <span class="font-bold text-[var(--success)]">1. (−) on N, (+) on P</span>
+          <span class="font-bold text-[var(--success)]">FLOWS!</span>
+        </div>
+        <svg viewBox="0 0 260 94" class="w-full max-w-[260px] mx-auto block">
+          <!-- Battery terminals -->
+          <circle cx="18" cy="42" r="13" fill="var(--primary)" fill-opacity="0.25" stroke="var(--primary)" stroke-width="2"/>
+          <text x="18" y="47" text-anchor="middle" fill="var(--primary)" font-size="16" font-family="monospace" font-weight="700">−</text>
+          <circle cx="242" cy="42" r="13" fill="var(--success)" fill-opacity="0.25" stroke="var(--success)" stroke-width="2"/>
+          <text x="242" y="47" text-anchor="middle" fill="var(--success)" font-size="16" font-family="monospace" font-weight="700">+</text>
+
+          <!-- N block -->
+          <rect x="38" y="16" width="90" height="52" rx="4" fill="var(--primary)" fill-opacity="0.2" stroke="var(--primary)" stroke-width="1.5"/>
+          <text x="83" y="34" text-anchor="middle" fill="var(--foreground)" font-size="12" font-family="monospace" font-weight="700">N (−)</text>
+          <text x="83" y="54" text-anchor="middle" fill="var(--primary)" font-size="12" font-family="monospace" font-weight="700">− − →</text>
+
+          <!-- P block -->
+          <rect x="132" y="16" width="90" height="52" rx="4" fill="var(--success)" fill-opacity="0.2" stroke="var(--success)" stroke-width="1.5"/>
+          <text x="177" y="34" text-anchor="middle" fill="var(--foreground)" font-size="12" font-family="monospace" font-weight="700">P (+)</text>
+          <text x="177" y="54" text-anchor="middle" fill="var(--success)" font-size="12" font-family="monospace" font-weight="700">← + +</text>
+
+          <!-- Tiny squished border line -->
+          <line x1="130" y1="16" x2="130" y2="68" stroke="var(--success)" stroke-width="3"/>
+
+          <text x="130" y="86" text-anchor="middle" fill="var(--success)" font-size="11" font-weight="700">Same signs PUSH inward -> Wall squished!</text>
+        </svg>
+      </div>
+
+      <!-- Reverse: Opposite signs on each side -> PULL OUTWARD -> wall stretches wide! -->
+      <div class="rounded-lg border border-[var(--error)] bg-[var(--card)] p-2.5 space-y-1.5">
+        <div class="flex items-center justify-between text-xs font-mono">
+          <span class="font-bold text-[var(--error)]">2. (+) on N, (−) on P</span>
+          <span class="font-bold text-[var(--error)]">BLOCKED!</span>
+        </div>
+        <svg viewBox="0 0 260 94" class="w-full max-w-[260px] mx-auto block">
+          <!-- Battery terminals -->
+          <circle cx="18" cy="42" r="13" fill="var(--error)" fill-opacity="0.2" stroke="var(--error)" stroke-width="2"/>
+          <text x="18" y="47" text-anchor="middle" fill="var(--error)" font-size="16" font-family="monospace" font-weight="700">+</text>
+          <circle cx="242" cy="42" r="13" fill="var(--error)" fill-opacity="0.2" stroke="var(--error)" stroke-width="2"/>
+          <text x="242" y="47" text-anchor="middle" fill="var(--error)" font-size="16" font-family="monospace" font-weight="700">−</text>
+
+          <!-- N block (pulled far left) -->
+          <rect x="38" y="16" width="60" height="52" rx="4" fill="var(--primary)" fill-opacity="0.2" stroke="var(--primary)" stroke-width="1.5"/>
+          <text x="68" y="34" text-anchor="middle" fill="var(--foreground)" font-size="12" font-family="monospace" font-weight="700">N</text>
+          <text x="68" y="54" text-anchor="middle" fill="var(--primary)" font-size="12" font-family="monospace" font-weight="700">← −</text>
+
+          <!-- HUGE WIDE DEAD WALL -->
+          <rect x="98" y="16" width="64" height="52" fill="var(--error)" fill-opacity="0.18" stroke="var(--error)" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <text x="130" y="38" text-anchor="middle" fill="var(--error)" font-size="11" font-family="monospace" font-weight="700">HUGE</text>
+          <text x="130" y="53" text-anchor="middle" fill="var(--error)" font-size="11" font-family="monospace" font-weight="700">WALL</text>
+
+          <!-- P block (pulled far right) -->
+          <rect x="162" y="16" width="60" height="52" rx="4" fill="var(--success)" fill-opacity="0.2" stroke="var(--success)" stroke-width="1.5"/>
+          <text x="192" y="34" text-anchor="middle" fill="var(--foreground)" font-size="12" font-family="monospace" font-weight="700">P</text>
+          <text x="192" y="54" text-anchor="middle" fill="var(--success)" font-size="12" font-family="monospace" font-weight="700">+ →</text>
+
+          <text x="130" y="86" text-anchor="middle" fill="var(--error)" font-size="11" font-weight="700">Opposites PULL outward -> Wall gets wider!</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

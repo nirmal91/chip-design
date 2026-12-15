@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-3 min-w-0">
+    <!-- Single control row -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs">
+      <div class="flex items-center gap-1" role="group" aria-label="Gate Circuit Type">
+        <button id="mode-and" type="button" class="px-2.5 py-1 rounded font-mono font-medium border cursor-pointer transition-colors">AND (Series)</button>
+        <button id="mode-or" type="button" class="px-2.5 py-1 rounded font-mono font-medium border cursor-pointer transition-colors">OR (Parallel)</button>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="sw-a" type="button" class="px-2.5 py-1 rounded font-mono font-semibold border cursor-pointer transition-colors">Switch A: 0</button>
+        <button id="sw-b" type="button" class="px-2.5 py-1 rounded font-mono font-semibold border cursor-pointer transition-colors">Switch B: 0</button>
+      </div>
+    </div>
+
+    <!-- Responsive SVG Circuit -->
+    <div class="w-full overflow-x-auto">
+      <svg id="circuit" viewBox="0 0 560 155" class="w-full max-w-[560px] mx-auto block" role="img" aria-label="Transistor switches forming a logic gate"></svg>
+    </div>
+
+    <!-- Bottom takeaway -->
+    <div class="pt-2 border-t border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+      <span id="caption" class="text-[var(--muted-foreground)]"></span>
+      <span id="out-pill" class="font-mono font-bold px-2.5 py-0.5 rounded border">Output = 0</span>
+    </div>
+  </div>
+
+  <script>
+    const state = { mode: 'AND', a: 1, b: 0 };
+
+    function render() {
+      const out = state.mode === 'AND' ? (state.a & state.b) : (state.a | state.b);
+
+      const setModeBtn = (id, active) => {
+        document.getElementById(id).className = `px-2.5 py-1 rounded font-mono font-medium border cursor-pointer transition-colors ${
+          active
+            ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+            : 'bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--card-border)] hover:text-[var(--foreground)]'
+        }`;
+      };
+      setModeBtn('mode-and', state.mode === 'AND');
+      setModeBtn('mode-or', state.mode === 'OR');
+
+      const setSwBtn = (id, label, on) => {
+        const el = document.getElementById(id);
+        el.textContent = `${label}: ${on ? '1 (Closed)' : '0 (Open)'}`;
+        el.className = `px-2.5 py-1 rounded font-mono font-semibold border cursor-pointer transition-colors ${
+          on
+            ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+            : 'bg-[var(--card)] text-[var(--foreground)] border-[var(--card-border)] hover:border-[var(--primary)]'
+        }`;
+      };
+      setSwBtn('sw-a', 'Switch A', state.a);
+      setSwBtn('sw-b', 'Switch B', state.b);
+
+      const pill = document.getElementById('out-pill');
+      pill.textContent = `Output = ${out} (${out ? 'ON' : 'OFF'})`;
+      pill.className = `font-mono font-bold px-2.5 py-0.5 rounded border ${
+        out
+          ? 'bg-[var(--success)] text-[var(--primary-foreground)] border-[var(--success)]'
+          : 'bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--card-border)]'
+      }`;
+
+      document.getElementById('caption').textContent = state.mode === 'AND'
+        ? 'Series wiring: electricity must pass through Transistor A AND Transistor B.'
+        : 'Parallel wiring: electricity can flow through Transistor A OR Transistor B.';
+
+      const svg = document.getElementById('circuit');
+      const live = 'var(--success)';
+      const idle = 'var(--border)';
+      const fg = 'var(--foreground)';
+      const muted = 'var(--muted-foreground)';
+      const card = 'var(--card)';
+
+      if (state.mode === 'AND') {
+        const seg1 = live;
+        const seg2 = state.a ? live : idle;
+        const seg3 = (state.a && state.b) ? live : idle;
+        svg.innerHTML = `
+          <!-- Power source -->
+          <rect x="12" y="54" width="66" height="44" rx="8" fill="${card}" stroke="${live}" stroke-width="2"/>
+          <text x="45" y="74" text-anchor="middle" fill="${fg}" font-size="12" font-family="monospace" font-weight="700">3.3V</text>
+          <text x="45" y="90" text-anchor="middle" fill="${muted}" font-size="12">Power</text>
+
+          <!-- Wires -->
+          <line x1="78" y1="76" x2="148" y2="76" stroke="${seg1}" stroke-width="3.5"/>
+          <line x1="232" y1="76" x2="318" y2="76" stroke="${seg2}" stroke-width="3.5"/>
+          <line x1="402" y1="76" x2="466" y2="76" stroke="${seg3}" stroke-width="3.5"/>
+
+          <!-- Transistor Switch A -->
+          <rect x="148" y="48" width="84" height="56" rx="8" fill="${card}" stroke="${state.a ? 'var(--primary)' : idle}" stroke-width="2"/>
+          <circle cx="166" cy="76" r="4" fill="${seg1}"/>
+          <circle cx="214" cy="76" r="4" fill="${seg2}"/>
+          <line x1="166" y1="76" x2="${state.a ? 214 : 208}" y2="${state.a ? 76 : 58}" stroke="${state.a ? live : muted}" stroke-width="3.5" stroke-linecap="round"/>
+          <text x="190" y="122" text-anchor="middle" fill="${fg}" font-size="12" font-family="monospace">Transistor A</text>
+          <text x="190" y="138" text-anchor="middle" fill="${muted}" font-size="12">${state.a ? 'ON (closed)' : 'OFF (open)'}</text>
+
+          <!-- Transistor Switch B -->
+          <rect x="318" y="48" width="84" height="56" rx="8" fill="${card}" stroke="${state.b ? 'var(--primary)' : idle}" stroke-width="2"/>
+          <circle cx="336" cy="76" r="4" fill="${seg2}"/>
+          <circle cx="384" cy="76" r="4" fill="${seg3}"/>
+          <line x1="336" y1="76" x2="${state.b ? 384 : 378}" y2="${state.b ? 76 : 58}" stroke="${state.b ? seg3 : muted}" stroke-width="3.5" stroke-linecap="round"/>
+          <text x="360" y="122" text-anchor="middle" fill="${fg}" font-size="12" font-family="monospace">Transistor B</text>
+          <text x="360" y="138" text-anchor="middle" fill="${muted}" font-size="12">${state.b ? 'ON (closed)' : 'OFF (open)'}</text>
+
+          <!-- Output LED -->
+          <rect x="466" y="50" width="82" height="52" rx="10" fill="${out ? live : card}" stroke="${out ? live : idle}" stroke-width="2"/>
+          <text x="507" y="73" text-anchor="middle" fill="${out ? 'var(--primary-foreground)' : fg}" font-size="12" font-family="monospace" font-weight="700">LED ${out}</text>
+          <text x="507" y="90" text-anchor="middle" fill="${out ? 'var(--primary-foreground)' : muted}" font-size="12">${out ? 'LIT!' : 'Dark'}</text>
+        `;
+      } else {
+        const topOut = state.a ? live : idle;
+        const botOut = state.b ? live : idle;
+        const merged = (state.a || state.b) ? live : idle;
+        svg.innerHTML = `
+          <!-- Power source -->
+          <rect x="12" y="54" width="66" height="44" rx="8" fill="${card}" stroke="${live}" stroke-width="2"/>
+          <text x="45" y="74" text-anchor="middle" fill="${fg}" font-size="12" font-family="monospace" font-weight="700">3.3V</text>
+          <text x="45" y="90" text-anchor="middle" fill="${muted}" font-size="12">Power</text>
+
+          <!-- Split wires left -->
+          <line x1="78" y1="76" x2="128" y2="76" stroke="${live}" stroke-width="3.5"/>
+          <line x1="128" y1="36" x2="128" y2="116" stroke="${live}" stroke-width="3.5"/>
+          <line x1="128" y1="36" x2="215" y2="36" stroke="${live}" stroke-width="3.5"/>
+          <line x1="128" y1="116" x2="215" y2="116" stroke="${live}" stroke-width="3.5"/>
+
+          <!-- Merge wires right -->
+          <line x1="335" y1="36" x2="412" y2="36" stroke="${topOut}" stroke-width="3.5"/>
+          <line x1="335" y1="116" x2="412" y2="116" stroke="${botOut}" stroke-width="3.5"/>
+          <line x1="412" y1="36" x2="412" y2="116" stroke="${merged}" stroke-width="3.5"/>
+          <line x1="412" y1="76" x2="466" y2="76" stroke="${merged}" stroke-width="3.5"/>
+
+          <!-- Transistor Switch A (top) -->
+          <rect x="215" y="12" width="120" height="48" rx="8" fill="${card}" stroke="${state.a ? 'var(--primary)' : idle}" stroke-width="2"/>
+          <circle cx="235" cy="36" r="4" fill="${live}"/>
+          <circle cx="285" cy="36" r="4" fill="${topOut}"/>
+          <line x1="235" y1="36" x2="${state.a ? 285 : 278}" y2="${state.a ? 36 : 20}" stroke="${state.a ? live : muted}" stroke-width="3.5" stroke-linecap="round"/>
+          <text x="311" y="40" text-anchor="middle" fill="${fg}" font-size="12" font-family="monospace" font-weight="700">A</text>
+
+          <!-- Transistor Switch B (bottom) -->
+          <rect x="215" y="92" width="120" height="48" rx="8" fill="${card}" stroke="${state.b ? 'var(--primary)' : idle}" stroke-width="2"/>
+          <circle cx="235" cy="116" r="4" fill="${live}"/>
+          <circle cx="285" cy="116" r="4" fill="${botOut}"/>
+          <line x1="235" y1="116" x2="${state.b ? 285 : 278}" y2="${state.b ? 116 : 100}" stroke="${state.b ? live : muted}" stroke-width="3.5" stroke-linecap="round"/>
+          <text x="311" y="120" text-anchor="middle" fill="${fg}" font-size="12" font-family="monospace" font-weight="700">B</text>
+
+          <!-- Output LED -->
+          <rect x="466" y="50" width="82" height="52" rx="10" fill="${out ? live : card}" stroke="${out ? live : idle}" stroke-width="2"/>
+          <text x="507" y="73" text-anchor="middle" fill="${out ? 'var(--primary-foreground)' : fg}" font-size="12" font-family="monospace" font-weight="700">LED ${out}</text>
+          <text x="507" y="90" text-anchor="middle" fill="${out ? 'var(--primary-foreground)' : muted}" font-size="12">${out ? 'LIT!' : 'Dark'}</text>
+        `;
+      }
+    }
+
+    document.getElementById('mode-and').addEventListener('click', () => { state.mode = 'AND'; render(); });
+    document.getElementById('mode-or').addEventListener('click', () => { state.mode = 'OR'; render(); });
+    document.getElementById('sw-a').addEventListener('click', () => { state.a ^= 1; render(); });
+    document.getElementById('sw-b').addEventListener('click', () => { state.b ^= 1; render(); });
+    render();
+  </script>
+</body>
+</html>

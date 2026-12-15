@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-1.5 space-y-2 min-w-0">
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-[var(--card-border)] text-xs">
+      <span class="font-semibold text-[var(--foreground)]">Build XOR From Scratch — Step by Step</span>
+      <div class="flex flex-wrap gap-1">
+        <button data-step="1" class="step-btn px-2 py-0.5 rounded border font-mono text-xs cursor-pointer">Step 1 (2T)</button>
+        <button data-step="2" class="step-btn px-2 py-0.5 rounded border font-mono text-xs cursor-pointer">Step 2 (8T)</button>
+        <button data-step="3" class="step-btn px-2 py-0.5 rounded border font-mono text-xs cursor-pointer">Step 3 (10T)</button>
+        <button data-step="4" class="step-btn px-2 py-0.5 rounded border font-mono text-xs cursor-pointer">Step 4 (12T)</button>
+      </div>
+    </div>
+    <div class="w-full overflow-x-auto">
+      <canvas id="cv" width="600" height="290" class="w-full max-w-[600px] mx-auto block rounded-lg border border-[var(--card-border)]"></canvas>
+    </div>
+  </div>
+  <script>
+    let step = 1;
+    const btns = [...document.querySelectorAll('.step-btn')];
+    function syncBtns() {
+      btns.forEach(b => {
+        const active = +b.dataset.step === step;
+        b.style.background = active ? 'var(--primary)' : 'var(--card)';
+        b.style.color = active ? 'var(--primary-foreground, #fff)' : 'var(--foreground)';
+        b.style.borderColor = active ? 'var(--primary)' : 'var(--border)';
+        b.style.fontWeight = active ? '700' : '400';
+      });
+      draw();
+    }
+    btns.forEach(b => b.addEventListener('click', () => { step = +b.dataset.step; syncBtns(); }));
+
+    const canvas = document.getElementById('cv');
+    const ctx = canvas.getContext('2d');
+    let c = {};
+    function readTheme() {
+      const s = getComputedStyle(document.documentElement);
+      const get = (v, fb) => s.getPropertyValue(v).trim() || fb;
+      c = { bg: get('--card', '#18181b'), surface: get('--background', '#09090b'), fg: get('--foreground', '#f4f4f5'), muted: get('--muted-foreground', '#a1a1aa'), border: get('--border', '#3f3f46'), primary: get('--primary', '#3b82f6'), success: get('--success', '#22c55e'), warning: get('--warning', '#f59e0b') };
+      draw();
+    }
+    readTheme(); window.addEventListener('themechange', readTheme);
+
+    function drawSw(x, y, label, col, isNew) {
+      ctx.beginPath(); ctx.roundRect(x - 36, y - 13, 72, 26, 5);
+      ctx.fillStyle = col; ctx.globalAlpha = isNew ? 0.28 : 0.14; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = col; ctx.lineWidth = isNew ? 2.4 : 1.5; ctx.stroke();
+      ctx.font = 'bold 10.5px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = col;
+      ctx.fillText(label, x, y + 4);
+    }
+
+    function drawGhost(x, y, text) {
+      ctx.beginPath(); ctx.roundRect(x - 42, y - 34, 84, 68, 6);
+      ctx.strokeStyle = c.border; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = c.muted;
+      ctx.fillText(text, x, y + 3);
+    }
+
+    function draw() {
+      if (!c.surface) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = c.surface; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Left Inverter area (appears in Step 2+)
+      ctx.beginPath(); ctx.roundRect(10, 14, 114, 260, 8);
+      ctx.fillStyle = c.bg; ctx.fill();
+      ctx.strokeStyle = step === 2 ? c.warning : c.border;
+      ctx.lineWidth = step === 2 ? 2.2 : 1.3;
+      if (step < 2) ctx.setLineDash([4, 4]);
+      ctx.stroke(); ctx.setLineDash([]);
+
+      ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = step >= 2 ? c.warning : c.muted;
+      ctx.fillText('2 Inverters (4T)', 67, 34);
+
+      if (step >= 2) {
+        ctx.beginPath(); ctx.roundRect(20, 62, 94, 68, 6);
+        ctx.fillStyle = c.warning; ctx.globalAlpha = step === 2 ? 0.18 : 0.08; ctx.fill(); ctx.globalAlpha = 1;
+        ctx.strokeStyle = c.warning; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.font = 'bold 11px monospace'; ctx.fillStyle = c.fg;
+        ctx.fillText("A -> NOT -> A'", 67, 92);
+        ctx.font = '10px sans-serif'; ctx.fillStyle = c.muted;
+        ctx.fillText('(2 transistors)', 67, 112);
+
+        ctx.beginPath(); ctx.roundRect(20, 154, 94, 68, 6);
+        ctx.fillStyle = c.warning; ctx.globalAlpha = step === 2 ? 0.18 : 0.08; ctx.fill(); ctx.globalAlpha = 1;
+        ctx.strokeStyle = c.warning; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.font = 'bold 11px monospace'; ctx.fillStyle = c.fg;
+        ctx.fillText("B -> NOT -> B'", 67, 184);
+        ctx.font = '10px sans-serif'; ctx.fillStyle = c.muted;
+        ctx.fillText('(2 transistors)', 67, 204);
+      } else {
+        ctx.font = '10.5px sans-serif'; ctx.fillStyle = c.muted;
+        ctx.fillText('Not added yet', 67, 145);
+      }
+
+      // Middle circuit box
+      ctx.beginPath(); ctx.roundRect(134, 14, 272, 260, 8);
+      ctx.fillStyle = c.bg; ctx.fill(); ctx.strokeStyle = c.border; ctx.lineWidth = 1.4; ctx.stroke();
+
+      const xL = 212, xR = 328, midY = 144;
+
+      // 3.3V & 0V rails
+      ctx.strokeStyle = c.success; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(168, 30); ctx.lineTo(372, 30); ctx.stroke();
+      ctx.font = 'bold 10.5px monospace'; ctx.fillStyle = c.success;
+      ctx.fillText('3.3V Power (PMOS Top)', 270, 24);
+
+      ctx.strokeStyle = c.primary; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(168, 258); ctx.lineTo(372, 258); ctx.stroke();
+      ctx.fillStyle = c.primary;
+      ctx.fillText('0V Ground (NMOS Bottom)', 270, 270);
+
+      // Output horizontal spine
+      ctx.strokeStyle = c.fg; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(xL, midY); ctx.lineTo(400, midY); ctx.stroke();
+      ctx.font = 'bold 10.5px monospace'; ctx.fillStyle = c.fg;
+      ctx.fillText('Out', 386, midY - 6);
+
+      // STEP 1: Bottom Right (A & B in series -> 1,1 drains to 0)
+      ctx.strokeStyle = c.primary; ctx.lineWidth = step === 1 ? 3 : 2;
+      ctx.beginPath(); ctx.moveTo(xR, midY); ctx.lineTo(xR, 258); ctx.stroke();
+      drawSw(xR, 182, 'NMOS(A)', c.primary, step === 1);
+      drawSw(xR, 224, 'NMOS(B)', c.primary, step === 1);
+
+      // STEP 2: Bottom Left (A' & B' in series -> 0,0 drains to 0)
+      if (step >= 2) {
+        ctx.strokeStyle = c.primary; ctx.lineWidth = step === 2 ? 3 : 2;
+        ctx.beginPath(); ctx.moveTo(xL, midY); ctx.lineTo(xL, 258); ctx.stroke();
+        drawSw(xL, 182, "NMOS(A')", c.primary, step === 2);
+        drawSw(xL, 224, "NMOS(B')", c.primary, step === 2);
+      } else {
+        drawGhost(xL, 202, '0,0 lane next');
+      }
+
+      // STEP 3: Top Left (A & B' in series -> 0,1 pours 3.3V)
+      if (step >= 3) {
+        ctx.strokeStyle = c.success; ctx.lineWidth = step === 3 ? 3 : 2;
+        ctx.beginPath(); ctx.moveTo(xL, 30); ctx.lineTo(xL, midY); ctx.stroke();
+        drawSw(xL, 64, 'PMOS(A)', c.success, step === 3);
+        drawSw(xL, 106, "PMOS(B')", c.success, step === 3);
+      } else {
+        drawGhost(xL, 86, '0,1 lane next');
+      }
+
+      // STEP 4: Top Right (A' & B in series -> 1,0 pours 3.3V)
+      if (step >= 4) {
+        ctx.strokeStyle = c.success; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(xR, 30); ctx.lineTo(xR, midY); ctx.stroke();
+        drawSw(xR, 64, "PMOS(A')", c.success, true);
+        drawSw(xR, 106, 'PMOS(B)', c.success, true);
+      } else {
+        drawGhost(xR, 86, '1,0 lane next');
+      }
+
+      // Right Explanation Card
+      const rx = 416, ry = 14, rw = 174;
+      ctx.beginPath(); ctx.roundRect(rx, ry, rw, 260, 8);
+      ctx.fillStyle = c.bg; ctx.fill(); ctx.strokeStyle = c.border; ctx.lineWidth = 1.4; ctx.stroke();
+
+      const notes = {
+        1: {
+          title: 'Step 1: Ground (1, 1)',
+          col: c.primary,
+          count: 'Running Total: 2T',
+          lines: [
+            'Start at bottom NMOS.',
+            'Want BOTH A=1 & B=1',
+            'to drain Out -> 0V.',
+            '',
+            'Clutch Rule:',
+            'BOTH = Series!',
+            'Stack NMOS(A) +',
+            'NMOS(B) to Ground.'
+          ]
+        },
+        2: {
+          title: 'Step 2: Ground (0, 0)',
+          col: c.warning,
+          count: 'Running Total: 8T',
+          lines: [
+            'Also drain when 0, 0!',
+            'NMOS ignores 0, so',
+            "add 2 NOTs -> A', B'.",
+            '',
+            "Stack NMOS(A') +",
+            "NMOS(B') in Series,",
+            'PARALLEL to Lane 1.',
+            '(+4T NOT + 2T NMOS)'
+          ]
+        },
+        3: {
+          title: 'Step 3: Pour (0, 1)',
+          col: c.success,
+          count: 'Running Total: 10T',
+          lines: [
+            'Now build top PMOS',
+            '(flows when Gate = 0).',
+            '',
+            'Case A=0 & B=1:',
+            'A is already 0.',
+            "B=1 flips to B'=0!",
+            'Stack PMOS(A) +',
+            "PMOS(B') in Series."
+          ]
+        },
+        4: {
+          title: 'Step 4: Pour (1, 0)',
+          col: c.success,
+          count: 'FINAL TOTAL: 12T!',
+          lines: [
+            'Last case: A=1 & B=0.',
+            "A=1 flips to A'=0!",
+            'B is already 0.',
+            '',
+            "Stack PMOS(A') +",
+            'PMOS(B) in Series,',
+            'PARALLEL to Top 1.',
+            'All 4 rows covered!'
+          ]
+        }
+      };
+
+      const n = notes[step];
+      ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = n.col;
+      ctx.fillText(n.title, rx + 10, ry + 24);
+      ctx.font = 'bold 11px monospace'; ctx.fillStyle = c.fg;
+      ctx.fillText(n.count, rx + 10, ry + 44);
+
+      ctx.strokeStyle = c.border; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(rx + 10, ry + 54); ctx.lineTo(rx + rw - 10, ry + 54); ctx.stroke();
+
+      ctx.font = '11px sans-serif'; ctx.fillStyle = c.fg;
+      n.lines.forEach((line, i) => {
+        ctx.fillText(line, rx + 10, ry + 76 + i * 20);
+      });
+    }
+
+    syncBtns();
+  </script>
+</body>
+</html>

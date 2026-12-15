@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-1.5 space-y-1.5 min-w-0">
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-[var(--card-border)] text-xs">
+      <span class="font-semibold text-[var(--foreground)]">Step 1: Why XOR Needs 2 Inverters (!A and !B) at the Start</span>
+      <span class="font-mono text-[var(--muted-foreground)]">NMOS only turns ON for 1 • PMOS only turns ON for 0</span>
+    </div>
+    <div class="w-full overflow-x-auto">
+      <canvas id="cv" width="600" height="230" class="w-full max-w-[600px] mx-auto block rounded-lg border border-[var(--card-border)]"></canvas>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById('cv');
+    const ctx = canvas.getContext('2d');
+    let c = {};
+    function readTheme() {
+      const s = getComputedStyle(document.documentElement);
+      const get = (v, fb) => s.getPropertyValue(v).trim() || fb;
+      c = { bg: get('--card', '#18181b'), surface: get('--background', '#09090b'), fg: get('--foreground', '#f4f4f5'), muted: get('--muted-foreground', '#a1a1aa'), border: get('--border', '#3f3f46'), primary: get('--primary', '#3b82f6'), success: get('--success', '#22c55e'), warning: get('--warning', '#f59e0b'), danger: get('--destructive', '#ef4444') };
+    }
+    readTheme(); window.addEventListener('themechange', readTheme);
+
+    let phase = 0, last = performance.now();
+    function drawBox(x, y, w, h, stroke, fillAlpha) {
+      ctx.beginPath(); ctx.roundRect(x, y, w, h, 7);
+      if (fillAlpha > 0) { ctx.fillStyle = stroke; ctx.globalAlpha = fillAlpha; ctx.fill(); ctx.globalAlpha = 1; }
+      else { ctx.fillStyle = c.bg; ctx.fill(); }
+      ctx.strokeStyle = stroke; ctx.lineWidth = 1.8; ctx.stroke();
+    }
+
+    function frame(now) {
+      phase = (phase + (now - last) * 0.00045) % 1;
+      last = now;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = c.surface; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // TOP ROW: The Problem (NMOS can't detect A=0 directly)
+      drawBox(10, 10, 580, 96, c.border, 0);
+      ctx.font = 'bold 11.5px sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = c.danger;
+      ctx.fillText('THE PROBLEM: We want bottom NMOS to turn ON when A = 0 (to handle 0,0 -> Out = 0)', 22, 30);
+
+      // Input A=0 pill
+      drawBox(24, 46, 74, 42, c.primary, 0.16);
+      ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = c.primary;
+      ctx.fillText('A = 0', 61, 71);
+
+      // Wire to NMOS
+      ctx.strokeStyle = c.border; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(98, 67); ctx.lineTo(180, 67); ctx.stroke();
+
+      // NMOS stuck OFF
+      drawBox(180, 44, 130, 46, c.danger, 0.14);
+      ctx.font = 'bold 11px monospace'; ctx.fillStyle = c.danger;
+      ctx.fillText('NMOS (G = 0)', 245, 63);
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillText('STUCK BLOCKED!', 245, 80);
+
+      ctx.font = '11.5px sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = c.muted;
+      ctx.fillText('NMOS ignores 0V!', 328, 62);
+      ctx.fillText('It ONLY flows when Gate = 1.', 328, 80);
+
+      // BOTTOM ROW: The Fix (Insert a 2T NOT Inverter!)
+      drawBox(10, 118, 580, 102, c.success, 0);
+      ctx.font = 'bold 11.5px sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = c.success;
+      ctx.fillText('THE FIX: Put a 2T Inverter in front so A = 0 becomes !A = 1 (and B = 1 becomes !B = 0)', 22, 138);
+
+      // Input A=0 pill
+      drawBox(24, 156, 74, 44, c.primary, 0.16);
+      ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = c.primary;
+      ctx.fillText('A = 0', 61, 182);
+
+      // Wire A -> NOT
+      ctx.strokeStyle = c.primary; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(98, 178); ctx.lineTo(148, 178); ctx.stroke();
+
+      // 2T NOT box
+      drawBox(148, 154, 108, 48, c.warning, 0.18);
+      ctx.font = 'bold 11px monospace'; ctx.fillStyle = c.warning;
+      ctx.fillText('2T NOT Gate', 202, 174);
+      ctx.font = '10px sans-serif'; ctx.fillStyle = c.fg;
+      ctx.fillText('flips 0 -> 1', 202, 191);
+
+      // Wire NOT -> NMOS carrying !A = 1
+      ctx.strokeStyle = c.success; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(256, 178); ctx.lineTo(342, 178); ctx.stroke();
+      ctx.font = 'bold 11px monospace'; ctx.fillStyle = c.success;
+      ctx.fillText('!A = 1', 299, 169);
+
+      // Flowing dot on !A=1 wire
+      const dx = 256 + phase * 86;
+      ctx.beginPath(); ctx.arc(dx, 178, 4.2, 0, Math.PI * 2); ctx.fillStyle = c.success; ctx.fill();
+
+      // NMOS turns ON!
+      drawBox(342, 154, 128, 48, c.primary, 0.22);
+      ctx.font = 'bold 11px monospace'; ctx.fillStyle = c.primary;
+      ctx.fillText('NMOS (!A = 1)', 406, 174);
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillText('NOW FLOWING!', 406, 191);
+
+      // Right summary note
+      ctx.font = '11px sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = c.fg;
+      ctx.fillText('Same trick lets', 482, 171);
+      ctx.fillText('PMOS detect 1s', 482, 187);
+      ctx.fillText('(1 -> NOT -> 0)!', 482, 203);
+
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

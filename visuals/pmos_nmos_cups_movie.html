@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2 min-w-0">
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[var(--card-border)] text-xs">
+      <span class="font-semibold text-[var(--foreground)]">Auto-Playing Visual: Why PMOS = Fill to 100%, NMOS = Empty to 0%</span>
+      <span class="font-mono text-[var(--muted-foreground)]">Loops automatically</span>
+    </div>
+
+    <div class="w-full overflow-x-auto">
+      <canvas id="cups" width="600" height="295" class="w-full max-w-[600px] mx-auto block rounded-lg border border-[var(--card-border)]"></canvas>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+      <span><strong class="text-[var(--success)]">Memory trick:</strong> <strong>P</strong>MOS = <strong>P</strong>our UP to 100% (1)</span>
+      <span><strong class="text-[var(--primary)]">N</strong>MOS = <strong>N</strong>othing / 0% (0)</span>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('cups');
+    const ctx = canvas.getContext('2d');
+
+    let c = {};
+    function readTheme() {
+      const s = getComputedStyle(document.documentElement);
+      const get = (v, fb) => s.getPropertyValue(v).trim() || fb;
+      c = {
+        bg: get('--card', '#18181b'),
+        surface: get('--background', '#09090b'),
+        fg: get('--foreground', '#f4f4f5'),
+        muted: get('--muted-foreground', '#a1a1aa'),
+        border: get('--border', '#3f3f46'),
+        primary: get('--primary', '#3b82f6'),
+        success: get('--success', '#22c55e'),
+        warning: get('--warning', '#f59e0b'),
+        error: get('--error', '#ef4444')
+      };
+    }
+    readTheme();
+    window.addEventListener('themechange', readTheme);
+
+    const LOOP_MS = 5200;
+    const t0 = performance.now();
+
+    function drawCupPanel(x, y, w, h, title, badge, level, isGood, isFilling, isStuck, noteText, now) {
+      const accent = isGood ? (isFilling ? c.success : c.primary) : c.error;
+
+      // Panel box
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, 10);
+      ctx.fillStyle = c.bg;
+      ctx.fill();
+      ctx.strokeStyle = isStuck ? c.error : (isGood ? accent : c.border);
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      // Title
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillStyle = c.fg;
+      ctx.textAlign = 'left';
+      ctx.fillText(title, x + 12, y + 20);
+
+      // Right badge
+      ctx.font = 'bold 12px monospace';
+      ctx.fillStyle = accent;
+      ctx.textAlign = 'right';
+      ctx.fillText(badge, x + w - 12, y + 20);
+
+      // Glass cup on left side of panel
+      const cupX = x + 22;
+      const cupY = y + 36;
+      const cupW = 58;
+      const cupH = 74;
+
+      // Water stream pouring in (top) or draining out (bottom) while moving
+      const moving = !isStuck;
+      if (isFilling && moving && level < 0.99) {
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 4;
+        ctx.setLineDash([5, 4]);
+        ctx.lineDashOffset = -(now * 0.05);
+        ctx.beginPath();
+        ctx.moveTo(cupX + cupW / 2, cupY - 8);
+        ctx.lineTo(cupX + cupW / 2, cupY + cupH * (1 - level));
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      if (!isFilling && moving && level > 0.01) {
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 4;
+        ctx.setLineDash([5, 4]);
+        ctx.lineDashOffset = -(now * 0.05);
+        ctx.beginPath();
+        ctx.moveTo(cupX + cupW / 2, cupY + cupH);
+        ctx.lineTo(cupX + cupW / 2, cupY + cupH + 14);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Cup interior background
+      ctx.fillStyle = c.surface;
+      ctx.fillRect(cupX, cupY, cupW, cupH);
+
+      // Water level
+      const fillH = Math.max(0, Math.min(1, level)) * cupH;
+      ctx.fillStyle = accent;
+      ctx.globalAlpha = 0.78;
+      ctx.fillRect(cupX, cupY + cupH - fillH, cupW, fillH);
+      ctx.globalAlpha = 1;
+
+      // Stuck ceiling / floor marker for the "wrong job" panels
+      if (!isGood && isFilling) {
+        const limY = cupY + cupH * (1 - 0.78);
+        ctx.strokeStyle = c.error;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(cupX - 4, limY); ctx.lineTo(cupX + cupW + 4, limY); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      if (!isGood && !isFilling) {
+        const limY = cupY + cupH * (1 - 0.22);
+        ctx.strokeStyle = c.error;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(cupX - 4, limY); ctx.lineTo(cupX + cupW + 4, limY); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Cup glass walls (U-shape)
+      ctx.strokeStyle = c.fg;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(cupX, cupY);
+      ctx.lineTo(cupX, cupY + cupH);
+      ctx.lineTo(cupX + cupW, cupY + cupH);
+      ctx.lineTo(cupX + cupW, cupY);
+      ctx.stroke();
+
+      // Big readout + plain-English explanation on right side of cup
+      const textX = cupX + cupW + 18;
+      const pct = Math.round(level * 100);
+      const volts = (level * 3.3).toFixed(1);
+
+      ctx.textAlign = 'left';
+      ctx.font = 'bold 20px monospace';
+      ctx.fillStyle = accent;
+      ctx.fillText(`${pct}%`, textX, cupY + 26);
+
+      ctx.font = '12px monospace';
+      ctx.fillStyle = c.muted;
+      ctx.fillText(`(${volts}V)`, textX + 58, cupY + 26);
+
+      ctx.font = '12px sans-serif';
+      ctx.fillStyle = isStuck ? c.error : c.fg;
+      const lines = noteText.split('\n');
+      lines.forEach((ln, idx) => {
+        ctx.fillText(ln, textX, cupY + 48 + idx * 17);
+      });
+    }
+
+    function frame(now) {
+      const p = ((now - t0) % LOOP_MS) / LOOP_MS;
+      // Smooth 0 -> 1 over first 60% of loop, then hold for 40% so user can read it easily!
+      const prog = Math.min(1, p / 0.62);
+      const ease = 1 - Math.pow(1 - prog, 2.2);
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = c.surface;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Section labels
+      ctx.font = 'bold 12px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = c.success;
+      ctx.fillText('RIGHT JOBS (What real chips do):', 14, 18);
+
+      ctx.fillStyle = c.error;
+      ctx.fillText('WRONG JOBS (Why we NEVER swap them):', 14, 164);
+
+      // Top Left: PMOS fills to 100%
+      const pmosFill = ease; // 0 -> 1.0
+      drawCupPanel(
+        12, 24, 282, 122,
+        'PMOS filling to 1', 'STRONG 1',
+        pmosFill, true, true, false,
+        pmosFill > 0.96 ? 'Hits 100% (3.3V)!\nClean, crisp 1.' : 'Pouring all the way\nto the very top...',
+        now
+      );
+
+      // Top Right: NMOS empties to 0%
+      const nmosEmpty = 1 - ease; // 1.0 -> 0.0
+      drawCupPanel(
+        306, 24, 282, 122,
+        'NMOS emptying to 0', 'STRONG 0',
+        nmosEmpty, true, false, false,
+        nmosEmpty < 0.04 ? 'Hits 0% (0.0V)!\nClean, crisp 0.' : 'Draining all the way\nto totally empty...',
+        now
+      );
+
+      // Bottom Left: NMOS tries to fill -> gets stuck at 78%!
+      const nmosFill = Math.min(0.78, ease * 1.15);
+      const nmosStuck = nmosFill >= 0.775;
+      drawCupPanel(
+        12, 170, 282, 118,
+        'NMOS trying to fill', 'WEAK 1',
+        nmosFill, false, true, nmosStuck,
+        nmosStuck ? 'STUCK at 78%!\nValve shuts early.' : 'Filling... but water\npushes back!',
+        now
+      );
+
+      // Bottom Right: PMOS tries to empty -> gets stuck at 22%!
+      const pmosEmpty = Math.max(0.22, 1 - ease * 1.15);
+      const pmosStuck = pmosEmpty <= 0.225;
+      drawCupPanel(
+        306, 170, 282, 118,
+        'PMOS trying to empty', 'WEAK 0',
+        pmosEmpty, false, false, pmosStuck,
+        pmosStuck ? 'STUCK at 22%!\nLeftover puddle!' : 'Draining... but\nvalve chokes early!',
+        now
+      );
+
+      requestAnimationFrame(frame);
+    }
+
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

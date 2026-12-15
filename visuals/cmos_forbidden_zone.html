@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @keyframes flowDown {
+      from { stroke-dashoffset: 24; }
+      to   { stroke-dashoffset: 0; }
+    }
+    .shoot-flow {
+      stroke-dasharray: 6 6;
+      animation: flowDown 0.45s linear infinite;
+    }
+  </style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-3 min-w-0">
+    <!-- Controls row -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs">
+      <div class="flex items-center gap-1.5">
+        <button id="btn-play" type="button" class="px-2.5 py-1 rounded font-mono font-semibold border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">Play</button>
+        <button data-v="0" class="preset px-2 py-1 rounded font-mono border border-[var(--card-border)] bg-[var(--card)] cursor-pointer">0V</button>
+        <button data-v="1.65" class="preset px-2 py-1 rounded font-mono border border-[var(--error)] bg-[var(--card)] text-[var(--error)] font-semibold cursor-pointer">1.65V (!)</button>
+        <button data-v="3.3" class="preset px-2 py-1 rounded font-mono border border-[var(--card-border)] bg-[var(--card)] cursor-pointer">3.3V</button>
+      </div>
+      <label class="flex items-center gap-2 flex-1 min-w-[170px] max-w-[260px]">
+        <span class="font-mono text-[var(--muted-foreground)] whitespace-nowrap">In:</span>
+        <input id="vin" type="range" min="0" max="3.3" step="0.05" value="1.65" class="w-full accent-[var(--primary)] cursor-pointer" />
+        <span id="vin-lbl" class="font-mono font-bold tabular-nums w-11 text-right">1.65V</span>
+      </label>
+    </div>
+
+    <!-- Animated CMOS Diagram + Status -->
+    <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+      <div class="sm:col-span-7 overflow-x-auto">
+        <svg id="cmos-svg" viewBox="0 0 360 215" class="w-full max-w-[360px] mx-auto block" role="img" aria-label="CMOS PMOS and NMOS transistor pair"></svg>
+      </div>
+
+      <div class="sm:col-span-5 space-y-2 text-xs">
+        <div id="zone-card" class="rounded-lg border p-2.5">
+          <div id="zone-title" class="font-mono font-bold">FORBIDDEN MIDDLE ZONE</div>
+          <div id="zone-desc" class="mt-1 leading-snug"></div>
+        </div>
+
+        <div class="rounded-lg border border-[var(--card-border)] bg-[var(--card)] p-2.5 space-y-1.5">
+          <div class="flex items-center justify-between font-mono">
+            <span class="text-[var(--muted-foreground)]">Top PMOS</span>
+            <span id="st-pmos" class="font-bold">HALF-ON</span>
+          </div>
+          <div class="flex items-center justify-between font-mono">
+            <span class="text-[var(--muted-foreground)]">Bottom NMOS</span>
+            <span id="st-nmos" class="font-bold">HALF-ON</span>
+          </div>
+          <div class="pt-1 border-t border-[var(--card-border)] space-y-1">
+            <div class="flex items-center justify-between font-mono">
+              <span class="text-[var(--muted-foreground)]">Short-Circuit Heat</span>
+              <span id="st-heat" class="font-bold">HIGH!</span>
+            </div>
+            <div class="h-2 rounded-full bg-[var(--background)] border border-[var(--card-border)] overflow-hidden">
+              <div id="heat-bar" class="h-full transition-all duration-100"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const slider = document.getElementById('vin');
+    const playBtn = document.getElementById('btn-play');
+    let playing = false;
+    let dir = 1;
+    let timer = null;
+
+    function getMetrics(v) {
+      // Realistic simplified threshold: NMOS turns on > 0.7V, PMOS turns on < 2.6V
+      const nmosOn = Math.max(0, Math.min(1, (v - 0.7) / 0.7));
+      const pmosOn = Math.max(0, Math.min(1, (2.6 - v) / 0.7));
+      // Shoot-through current peaks when both are ON simultaneously
+      const shoot = Math.min(nmosOn, pmosOn);
+      // Output voltage (inverter transfer curve)
+      const k = 5.5;
+      const vout = 3.3 / (1 + Math.exp(k * (v - 1.65)));
+      return { nmosOn, pmosOn, shoot, vout };
+    }
+
+    function render(v) {
+      const { nmosOn, pmosOn, shoot, vout } = getMetrics(v);
+      document.getElementById('vin-lbl').textContent = `${v.toFixed(2)}V`;
+
+      const inForbidden = shoot > 0.15;
+      const pmosText = pmosOn > 0.85 ? 'ON (Closed)' : pmosOn > 0.1 ? 'PARTIALLY ON!' : 'OFF (Open)';
+      const nmosText = nmosOn > 0.85 ? 'ON (Closed)' : nmosOn > 0.1 ? 'PARTIALLY ON!' : 'OFF (Open)';
+
+      const stP = document.getElementById('st-pmos');
+      const stN = document.getElementById('st-nmos');
+      const stH = document.getElementById('st-heat');
+      stP.textContent = pmosText;
+      stN.textContent = nmosText;
+
+      stP.style.color = inForbidden ? 'var(--error)' : (pmosOn > 0.5 ? 'var(--success)' : 'var(--muted-foreground)');
+      stN.style.color = inForbidden ? 'var(--error)' : (nmosOn > 0.5 ? 'var(--primary)' : 'var(--muted-foreground)');
+
+      const heatPct = Math.round(shoot * 100);
+      const heatBar = document.getElementById('heat-bar');
+      heatBar.style.width = `${Math.max(4, heatPct)}%`;
+      heatBar.style.background = heatPct > 25 ? 'var(--error)' : 'var(--success)';
+      stH.textContent = heatPct > 25 ? `SHORT CIRCUIT (${heatPct}%)` : 'Zero (Cool)';
+      stH.style.color = heatPct > 25 ? 'var(--error)' : 'var(--success)';
+
+      const zCard = document.getElementById('zone-card');
+      const zTitle = document.getElementById('zone-title');
+      const zDesc = document.getElementById('zone-desc');
+
+      if (inForbidden) {
+        zCard.className = 'rounded-lg border p-2.5 bg-[var(--error)] text-[var(--primary-foreground)] border-[var(--error)]';
+        zTitle.textContent = 'FORBIDDEN MIDDLE ZONE';
+        zDesc.textContent = 'Both PMOS and NMOS are ON at once! Current rushes straight from 3.3V to 0V, heating the chip and corrupting the output.';
+      } else if (v <= 1.0) {
+        zCard.className = 'rounded-lg border p-2.5 bg-[var(--card)] text-[var(--foreground)] border-[var(--success)]';
+        zTitle.textContent = 'SAFE LOW (Input = 0)';
+        zDesc.textContent = 'PMOS is ON, NMOS is OFF. Output is cleanly pulled to 3.3V (1) with zero wasted current.';
+      } else {
+        zCard.className = 'rounded-lg border p-2.5 bg-[var(--card)] text-[var(--foreground)] border-[var(--primary)]';
+        zTitle.textContent = 'SAFE HIGH (Input = 1)';
+        zDesc.textContent = 'PMOS is OFF, NMOS is ON. Output is cleanly drained to 0.0V (0) with zero wasted current.';
+      }
+
+      const fg = 'var(--foreground)';
+      const muted = 'var(--muted-foreground)';
+      const card = 'var(--card)';
+      const border = 'var(--border)';
+      const pColor = inForbidden ? 'var(--error)' : (pmosOn > 0.5 ? 'var(--success)' : border);
+      const nColor = inForbidden ? 'var(--error)' : (nmosOn > 0.5 ? 'var(--primary)' : border);
+      const outColor = inForbidden ? 'var(--error)' : (vout > 2.2 ? 'var(--success)' : 'var(--primary)');
+
+      // Switch lever angles (0 = closed vertical, 22deg = open)
+      const pOffset = (1 - pmosOn) * 20;
+      const nOffset = (1 - nmosOn) * 20;
+
+      const svg = document.getElementById('cmos-svg');
+      svg.innerHTML = `
+        <!-- 3.3V Top Rail -->
+        <rect x="132" y="6" width="96" height="24" rx="6" fill="${card}" stroke="var(--success)" stroke-width="2"/>
+        <text x="180" y="22" text-anchor="middle" fill="${fg}" font-size="12" font-family="monospace" font-weight="700">3.3V Power</text>
+
+        <!-- Vertical Spine Wires -->
+        <line x1="180" y1="30" x2="180" y2="48" stroke="${inForbidden ? 'var(--error)' : 'var(--success)'}" stroke-width="3.5"/>
+        <line x1="180" y1="92" x2="180" y2="124" stroke="${outColor}" stroke-width="3.5"/>
+        <line x1="180" y1="168" x2="180" y2="185" stroke="${inForbidden ? 'var(--error)' : 'var(--primary)'}" stroke-width="3.5"/>
+
+        <!-- Animated Short-Circuit Current Path when both ON -->
+        ${inForbidden ? `<line x1="180" y1="30" x2="180" y2="185" stroke="var(--error)" stroke-width="5" class="shoot-flow" opacity="0.9"/>` : ''}
+
+        <!-- Input Wire (left -> splits to both PMOS and NMOS gates) -->
+        <rect x="6" y="92" width="76" height="32" rx="6" fill="${card}" stroke="${inForbidden ? 'var(--error)' : 'var(--primary)'}" stroke-width="2"/>
+        <text x="44" y="106" text-anchor="middle" fill="${muted}" font-size="12" font-family="monospace">Input</text>
+        <text x="44" y="119" text-anchor="middle" fill="${fg}" font-size="12" font-family="monospace" font-weight="700">${v.toFixed(2)}V</text>
+        <line x1="82" y1="108" x2="112" y2="108" stroke="${inForbidden ? 'var(--error)' : 'var(--primary)'}" stroke-width="2.5"/>
+        <line x1="112" y1="70" x2="112" y2="146" stroke="${inForbidden ? 'var(--error)' : 'var(--primary)'}" stroke-width="2.5"/>
+        <line x1="112" y1="70" x2="136" y2="70" stroke="${inForbidden ? 'var(--error)' : 'var(--primary)'}" stroke-width="2.5"/>
+        <line x1="112" y1="146" x2="136" y2="146" stroke="${inForbidden ? 'var(--error)' : 'var(--primary)'}" stroke-width="2.5"/>
+
+        <!-- Top PMOS Valve Box -->
+        <rect x="136" y="46" width="88" height="46" rx="8" fill="${card}" stroke="${pColor}" stroke-width="2"/>
+        <circle cx="180" cy="54" r="3.5" fill="${pColor}"/>
+        <circle cx="180" cy="84" r="3.5" fill="${pColor}"/>
+        <line x1="180" y1="54" x2="${180 + pOffset}" y2="82" stroke="${pColor}" stroke-width="3.5" stroke-linecap="round"/>
+        <text x="155" y="74" text-anchor="middle" fill="${fg}" font-size="12" font-family="monospace" font-weight="700">PMOS</text>
+
+        <!-- Bottom NMOS Valve Box -->
+        <rect x="136" y="124" width="88" height="46" rx="8" fill="${card}" stroke="${nColor}" stroke-width="2"/>
+        <circle cx="180" cy="132" r="3.5" fill="${nColor}"/>
+        <circle cx="180" cy="162" r="3.5" fill="${nColor}"/>
+        <line x1="180" y1="132" x2="${180 + nOffset}" y2="160" stroke="${nColor}" stroke-width="3.5" stroke-linecap="round"/>
+        <text x="155" y="152" text-anchor="middle" fill="${fg}" font-size="12" font-family="monospace" font-weight="700">NMOS</text>
+
+        <!-- Output Wire (middle -> right) -->
+        <circle cx="180" cy="108" r="4.5" fill="${outColor}"/>
+        <line x1="180" y1="108" x2="262" y2="108" stroke="${outColor}" stroke-width="3.5"/>
+        <rect x="262" y="88" width="92" height="40" rx="8" fill="${inForbidden ? 'var(--error)' : card}" stroke="${outColor}" stroke-width="2"/>
+        <text x="308" y="105" text-anchor="middle" fill="${inForbidden ? 'var(--primary-foreground)' : muted}" font-size="12" font-family="monospace">Output</text>
+        <text x="308" y="121" text-anchor="middle" fill="${inForbidden ? 'var(--primary-foreground)' : fg}" font-size="12" font-family="monospace" font-weight="700">${inForbidden ? '??? (' + vout.toFixed(1) + 'V)' : (vout > 2.2 ? '3.3V (1)' : '0.0V (0)')}</text>
+
+        <!-- 0V Ground Rail -->
+        <rect x="132" y="185" width="96" height="24" rx="6" fill="${card}" stroke="var(--primary)" stroke-width="2"/>
+        <text x="180" y="201" text-anchor="middle" fill="${fg}" font-size="12" font-family="monospace" font-weight="700">0V Ground</text>
+      `;
+    }
+
+    function stopPlay() {
+      playing = false;
+      playBtn.textContent = 'Play';
+      if (timer) clearInterval(timer);
+      timer = null;
+    }
+
+    playBtn.addEventListener('click', () => {
+      if (playing) {
+        stopPlay();
+      } else {
+        playing = true;
+        playBtn.textContent = 'Pause';
+        timer = setInterval(() => {
+          let v = parseFloat(slider.value) + dir * 0.08;
+          if (v >= 3.3) { v = 3.3; dir = -1; }
+          if (v <= 0)   { v = 0;   dir = 1; }
+          slider.value = v.toFixed(2);
+          render(v);
+        }, 70);
+      }
+    });
+
+    slider.addEventListener('input', () => {
+      stopPlay();
+      render(parseFloat(slider.value));
+    });
+
+    document.querySelectorAll('.preset').forEach((b) => {
+      b.addEventListener('click', () => {
+        stopPlay();
+        const v = parseFloat(b.dataset.v);
+        slider.value = v;
+        render(v);
+      });
+    });
+
+    render(parseFloat(slider.value));
+  </script>
+</body>
+</html>

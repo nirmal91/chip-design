@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-1.5 space-y-1.5 min-w-0">
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-[var(--card-border)] text-xs">
+      <span class="font-semibold text-[var(--foreground)]">NAND Row 1 of 4 — A = 0, B = 0 &rarr; <span class="text-[var(--success)] font-mono">Out = 1 (3.3V)</span></span>
+      <button id="toggleBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:opacity-80 font-mono text-xs cursor-pointer">Pause</button>
+    </div>
+    <div class="w-full overflow-x-auto">
+      <canvas id="cv" width="600" height="235" class="w-full max-w-[600px] mx-auto block rounded-lg border border-[var(--card-border)]"></canvas>
+    </div>
+  </div>
+  <script>
+    const A = 0, B = 0, OUT = 1;
+    const canvas = document.getElementById('cv');
+    const ctx = canvas.getContext('2d');
+    const btn = document.getElementById('toggleBtn');
+    let paused = false, phase = 0, lastTime = performance.now();
+    btn.addEventListener('click', () => { paused = !paused; btn.textContent = paused ? 'Play' : 'Pause'; lastTime = performance.now(); });
+
+    let c = {};
+    function readTheme() {
+      const s = getComputedStyle(document.documentElement);
+      const get = (v, fb) => s.getPropertyValue(v).trim() || fb;
+      c = { bg: get('--card', '#18181b'), surface: get('--background', '#09090b'), fg: get('--foreground', '#f4f4f5'), muted: get('--muted-foreground', '#a1a1aa'), border: get('--border', '#3f3f46'), primary: get('--primary', '#3b82f6'), success: get('--success', '#22c55e'), warning: get('--warning', '#f59e0b'), danger: get('--destructive', '#ef4444') };
+    }
+    readTheme(); window.addEventListener('themechange', readTheme);
+
+    function drawSw(x, y, label, isPMOS, isOn) {
+      const col = isOn ? (isPMOS ? c.success : c.primary) : c.border;
+      ctx.beginPath(); ctx.roundRect(x - 42, y - 16, 84, 32, 6);
+      ctx.fillStyle = isOn ? col : c.bg; ctx.globalAlpha = isOn ? 0.22 : 1; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = col; ctx.lineWidth = isOn ? 2.2 : 1.5; ctx.stroke();
+      ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = isOn ? col : c.muted;
+      ctx.fillText(label, x, y - 2);
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillText(isOn ? 'FLOWING' : 'BLOCKED', x, y + 11);
+    }
+
+    function drawDot(x, y, col) {
+      ctx.beginPath(); ctx.arc(x, y, 4.8, 0, Math.PI * 2);
+      ctx.fillStyle = col; ctx.fill();
+    }
+
+    function frame(now) {
+      if (!paused) phase = (phase + (now - lastTime) * 0.00048) % 1;
+      lastTime = now;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = c.surface; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const xL = 140, xR = 240, cx = 190;
+      // 3.3V top & 0V bottom
+      ctx.strokeStyle = c.success; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(96, 22); ctx.lineTo(284, 22); ctx.stroke();
+      ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = c.success;
+      ctx.fillText('3.3V Power (Top — 2 PMOS Parallel)', cx, 14);
+
+      ctx.strokeStyle = c.primary; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(132, 214); ctx.lineTo(248, 214); ctx.stroke();
+      ctx.fillStyle = c.primary; ctx.fillText('0V Ground (Bottom — 2 NMOS Series)', cx, 228);
+
+      // Top Parallel Wires (BOTH PMOS ON)
+      ctx.strokeStyle = c.success; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(xL, 22); ctx.lineTo(xL, 98); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(xR, 22); ctx.lineTo(xR, 98); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(xL, 98); ctx.lineTo(xR, 98); ctx.stroke();
+
+      // Bottom Series Wires (BOTH NMOS OFF)
+      ctx.strokeStyle = c.border; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(cx, 98); ctx.lineTo(cx, 214); ctx.stroke();
+
+      // Output wire
+      ctx.strokeStyle = c.success; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(cx, 98); ctx.lineTo(312, 98); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, 98, 5, 0, Math.PI * 2); ctx.fillStyle = c.success; ctx.fill();
+
+      ctx.beginPath(); ctx.roundRect(312, 76, 86, 44, 7);
+      ctx.fillStyle = c.success; ctx.globalAlpha = 0.2; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = c.success; ctx.lineWidth = 2; ctx.stroke();
+      ctx.font = 'bold 13px monospace'; ctx.fillStyle = c.success;
+      ctx.fillText('Out = 1', 355, 96);
+      ctx.font = '11px monospace'; ctx.fillText('(3.3V)', 355, 112);
+
+      // Left input card
+      ctx.beginPath(); ctx.roundRect(12, 42, 68, 62, 7);
+      ctx.fillStyle = c.bg; ctx.fill(); ctx.strokeStyle = c.warning; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.font = 'bold 12px monospace'; ctx.fillStyle = c.warning;
+      ctx.fillText('A = 0', 46, 67);
+      ctx.fillText('B = 0', 46, 91);
+
+      // Flowing dots down BOTH PMOS branches into Output
+      for (let k = 0; k < 2; k++) {
+        const f = (phase + k * 0.5) % 1;
+        const d = f * 200;
+        // Left branch (PMOS A)
+        const pxL = d < 76 ? xL : xL + (312 - xL) * ((d - 76) / 124);
+        const pyL = d < 76 ? 22 + d : 98;
+        drawDot(pxL, pyL, c.success);
+        // Right branch (PMOS B)
+        const pxR = d < 76 ? xR : xR + (312 - xR) * ((d - 76) / 124);
+        const pyR = d < 76 ? 22 + d : 98;
+        drawDot(pxR, pyR, c.success);
+      }
+
+      // Draw 4 transistors
+      drawSw(xL, 58, 'PMOS A (0)', true, true);
+      drawSw(xR, 58, 'PMOS B (0)', true, true);
+      drawSw(cx, 134, 'NMOS A (0)', false, false);
+      drawSw(cx, 180, 'NMOS B (0)', false, false);
+
+      // Right breakdown card
+      const tx = 412, ty = 18, tw = 176;
+      ctx.beginPath(); ctx.roundRect(tx, ty, tw, 198, 8);
+      ctx.fillStyle = c.bg; ctx.fill(); ctx.strokeStyle = c.border; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = c.fg;
+      ctx.fillText('Why Out = 1?', tx + 12, ty + 22);
+
+      const lines = [
+        ['PMOS A (G=0): FLOWING', c.success],
+        ['PMOS B (G=0): FLOWING', c.success],
+        ['NMOS A (G=0): BLOCKED', c.muted],
+        ['NMOS B (G=0): BLOCKED', c.muted],
+      ];
+      ctx.font = 'bold 11px monospace';
+      lines.forEach(([txt, col], i) => {
+        ctx.fillStyle = col;
+        ctx.fillText(txt, tx + 12, ty + 46 + i * 20);
+      });
+
+      ctx.strokeStyle = c.border; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(tx + 10, ty + 126); ctx.lineTo(tx + tw - 10, ty + 126); ctx.stroke();
+
+      ctx.font = '11px sans-serif'; ctx.fillStyle = c.fg;
+      ctx.fillText('Both top valves pour', tx + 12, ty + 146);
+      ctx.fillText('3.3V into Out. Bottom', tx + 12, ty + 163);
+      ctx.fillText('drain is shut tight.', tx + 12, ty + 180);
+
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

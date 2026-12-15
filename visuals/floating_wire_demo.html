@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-3 min-w-0">
+    <!-- Top control bar -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs">
+      <div class="flex items-center gap-1">
+        <button id="btn-float" type="button" class="px-2.5 py-1 rounded font-mono font-medium border cursor-pointer transition-colors">1 Switch (Floating)</button>
+        <button id="btn-cmos" type="button" class="px-2.5 py-1 rounded font-mono font-medium border cursor-pointer transition-colors">2 Switches (CMOS)</button>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="btn-press" type="button" class="px-2.5 py-1 rounded font-mono font-semibold border cursor-pointer transition-colors">Button: Released</button>
+        <button id="btn-noise" type="button" class="px-2.5 py-1 rounded font-mono font-medium border cursor-pointer transition-colors">Wave Hand Near Wire</button>
+      </div>
+    </div>
+
+    <!-- Voltage meter + LED readout -->
+    <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+      <!-- Live Voltage Bar -->
+      <div class="sm:col-span-8 space-y-1.5">
+        <div class="flex items-center justify-between text-xs font-mono">
+          <span class="text-[var(--muted-foreground)]">Wire Voltage (0V – 3.3V)</span>
+          <span id="volt-readout" class="font-bold tabular-nums">1.72 V</span>
+        </div>
+        <div class="relative h-7 rounded-md border border-[var(--card-border)] bg-[var(--card)] overflow-hidden">
+          <!-- Zones: 0V-1.0V LOW, 1.0V-2.2V UNDEFINED, 2.2V-3.3V HIGH -->
+          <div class="absolute inset-y-0 left-[30%] right-[33%] bg-[var(--error)] opacity-20"></div>
+          <div id="volt-fill" class="absolute inset-y-0 left-0 transition-all duration-100 opacity-80"></div>
+          <div class="relative z-10 h-full grid grid-cols-3 text-xs font-mono items-center px-2">
+            <span class="text-left text-[var(--muted-foreground)]">0 (0V)</span>
+            <span class="text-center font-semibold text-[var(--error)]">Undefined!</span>
+            <span class="text-right text-[var(--muted-foreground)]">1 (3.3V)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Downstream Gate / LED interpretation -->
+      <div class="sm:col-span-4">
+        <div id="led-box" class="rounded-lg border px-3 py-2.5 text-center transition-colors">
+          <div id="led-state" class="font-mono text-xs font-bold">FLICKERING (?)</div>
+          <div id="led-sub" class="text-xs text-[var(--muted-foreground)] mt-0.5">Next gate is confused</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Explanation footer -->
+    <div id="status-note" class="pt-2 border-t border-[var(--card-border)] text-xs text-[var(--muted-foreground)]"></div>
+  </div>
+
+  <script>
+    const state = {
+      mode: 'FLOAT',   // 'FLOAT' | 'CMOS'
+      pressed: false,
+      voltage: 1.65,
+      noiseBurst: 0
+    };
+
+    function updateControls() {
+      const setMode = (id, active) => {
+        document.getElementById(id).className = `px-2.5 py-1 rounded font-mono font-medium border cursor-pointer transition-colors ${
+          active
+            ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+            : 'bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--card-border)] hover:text-[var(--foreground)]'
+        }`;
+      };
+      setMode('btn-float', state.mode === 'FLOAT');
+      setMode('btn-cmos', state.mode === 'CMOS');
+
+      const pressBtn = document.getElementById('btn-press');
+      pressBtn.textContent = state.pressed ? 'Input: 1 (Pressed)' : 'Input: 0 (Released)';
+      pressBtn.className = `px-2.5 py-1 rounded font-mono font-semibold border cursor-pointer transition-colors ${
+        state.pressed
+          ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+          : 'bg-[var(--card)] text-[var(--foreground)] border-[var(--card-border)] hover:border-[var(--primary)]'
+      }`;
+
+      const noiseBtn = document.getElementById('btn-noise');
+      noiseBtn.className = `px-2.5 py-1 rounded font-mono font-medium border cursor-pointer transition-colors ${
+        state.noiseBurst > 0
+          ? 'bg-[var(--warning)] text-[var(--primary-foreground)] border-[var(--warning)]'
+          : 'bg-[var(--card)] text-[var(--foreground)] border-[var(--card-border)] hover:border-[var(--primary)]'
+      }`;
+    }
+
+    function renderReadout() {
+      const v = Math.max(0, Math.min(3.3, state.voltage));
+      const pct = (v / 3.3) * 100;
+      document.getElementById('volt-readout').textContent = `${v.toFixed(2)} V`;
+
+      const fill = document.getElementById('volt-fill');
+      fill.style.width = `${pct}%`;
+
+      const ledBox = document.getElementById('led-box');
+      const ledState = document.getElementById('led-state');
+      const ledSub = document.getElementById('led-sub');
+
+      if (v >= 2.2) {
+        fill.style.background = 'var(--success)';
+        ledBox.className = 'rounded-lg border px-3 py-2.5 text-center transition-colors bg-[var(--success)] text-[var(--primary-foreground)] border-[var(--success)]';
+        ledState.textContent = 'Reads: 1 (ON)';
+        ledSub.className = 'text-xs opacity-90 mt-0.5';
+        ledSub.textContent = state.mode === 'FLOAT' && !state.pressed ? 'Stuck HIGH from trapped charge!' : 'Cleanly driven to 3.3V';
+      } else if (v <= 1.0) {
+        fill.style.background = 'var(--primary)';
+        ledBox.className = 'rounded-lg border px-3 py-2.5 text-center transition-colors bg-[var(--card)] text-[var(--foreground)] border-[var(--card-border)]';
+        ledState.textContent = 'Reads: 0 (OFF)';
+        ledSub.className = 'text-xs text-[var(--muted-foreground)] mt-0.5';
+        ledSub.textContent = state.mode === 'CMOS' ? 'Pull-down switch drains to 0V' : 'Drifted low by chance';
+      } else {
+        fill.style.background = 'var(--error)';
+        ledBox.className = 'rounded-lg border px-3 py-2.5 text-center transition-colors bg-[var(--error)] text-[var(--primary-foreground)] border-[var(--error)]';
+        ledState.textContent = 'GLITCH / UNDEFINED';
+        ledSub.className = 'text-xs opacity-90 mt-0.5';
+        ledSub.textContent = 'Random 0/1 flicker + heat!';
+      }
+
+      const note = document.getElementById('status-note');
+      if (state.mode === 'FLOAT') {
+        note.textContent = state.pressed
+          ? 'Switch closed: wire is tied to 3.3V (solid 1). Now release it to see what happens!'
+          : 'Switch open: wire is disconnected from everything — trapped charge + ambient electrical noise make voltage wander randomly!';
+      } else {
+        note.textContent = state.pressed
+          ? 'Top switch ON, bottom switch OFF -> wire locked to 3.3V. Waving your hand has zero effect!'
+          : 'Top switch OFF, bottom switch ON -> wire locked to 0.0V (Ground). Waving your hand has zero effect!';
+      }
+    }
+
+    // Gentle simulation loop
+    setInterval(() => {
+      if (state.mode === 'CMOS') {
+        state.voltage = state.pressed ? 3.3 : 0.0;
+        if (state.noiseBurst > 0) state.noiseBurst--;
+      } else {
+        if (state.pressed) {
+          state.voltage = 3.3;
+          if (state.noiseBurst > 0) state.noiseBurst--;
+        } else {
+          // Floating wire: slowly leaks toward middle + picks up random ambient noise
+          const amp = state.noiseBurst > 0 ? 0.55 : 0.12;
+          if (state.noiseBurst > 0) state.noiseBurst--;
+          const driftToMid = (1.65 - state.voltage) * 0.08;
+          state.voltage += driftToMid + (Math.random() - 0.5) * amp;
+          state.voltage = Math.max(0.2, Math.min(3.15, state.voltage));
+        }
+      }
+      updateControls();
+      renderReadout();
+    }, 180);
+
+    document.getElementById('btn-float').addEventListener('click', () => {
+      state.mode = 'FLOAT';
+      if (!state.pressed) state.voltage = 2.4;
+      updateControls();
+      renderReadout();
+    });
+    document.getElementById('btn-cmos').addEventListener('click', () => {
+      state.mode = 'CMOS';
+      state.voltage = state.pressed ? 3.3 : 0.0;
+      updateControls();
+      renderReadout();
+    });
+    document.getElementById('btn-press').addEventListener('click', () => {
+      state.pressed = !state.pressed;
+      if (state.mode === 'CMOS') state.voltage = state.pressed ? 3.3 : 0.0;
+      else if (state.pressed) state.voltage = 3.3;
+      else state.voltage = 2.95; // trapped charge stays high at first!
+      updateControls();
+      renderReadout();
+    });
+    document.getElementById('btn-noise').addEventListener('click', () => {
+      state.noiseBurst = 12;
+      updateControls();
+    });
+
+    updateControls();
+    renderReadout();
+  </script>
+</body>
+</html>

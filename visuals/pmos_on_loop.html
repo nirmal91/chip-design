@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-1.5 space-y-1.5 min-w-0">
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-[var(--card-border)] text-xs">
+      <span class="font-semibold text-[var(--foreground)]">PMOS — 2. Gate = 0V (ON / Flowing)</span>
+      <span class="font-mono font-bold text-[var(--success)]">(+) Hole Carpet Bypasses the Wall!</span>
+    </div>
+    <div class="w-full overflow-x-auto">
+      <canvas id="cv" width="600" height="235" class="w-full max-w-[600px] mx-auto block rounded-lg border border-[var(--success)]"></canvas>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('cv');
+    const ctx = canvas.getContext('2d');
+    let c = {};
+    function readTheme() {
+      const s = getComputedStyle(document.documentElement);
+      const get = (v, fb) => s.getPropertyValue(v).trim() || fb;
+      c = {
+        bg: get('--card', '#18181b'), surface: get('--background', '#09090b'),
+        fg: get('--foreground', '#f4f4f5'), muted: get('--muted-foreground', '#a1a1aa'),
+        border: get('--border', '#3f3f46'), primary: get('--primary', '#3b82f6'),
+        success: get('--success', '#22c55e'), warning: get('--warning', '#f59e0b'), error: get('--error', '#ef4444')
+      };
+    }
+    readTheme();
+    window.addEventListener('themechange', readTheme);
+
+    function drawDot(x, y, sign, col, r = 7.5) {
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = col; ctx.fill();
+      ctx.font = 'bold 12px monospace'; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+      ctx.fillText(sign, x, y + 4);
+    }
+
+    function drawPathDots(pts, progress, count, col) {
+      let total = 0; const lens = [];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const l = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+        lens.push(l); total += l;
+      }
+      for (let k = 0; k < count; k++) {
+        let d = ((k / count + progress) % 1) * total;
+        for (let i = 0; i < lens.length; i++) {
+          if (d <= lens[i]) {
+            const f = d / lens[i];
+            drawDot(pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f, '+', col, 6.5);
+            break;
+          }
+          d -= lens[i];
+        }
+      }
+    }
+
+    function frame(now) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = c.surface; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const sx = 86, sy = 64, sw = 428, sh = 108;
+      const pW = 114, pH = 62;
+      const gx = sx + pW, gw = sw - 2 * pW;
+
+      // Gate (0V = negative relative to +3.3V S -> ON!) + Glass
+      ctx.beginPath(); ctx.roundRect(gx + 6, 8, gw - 12, 26, 6);
+      ctx.fillStyle = c.success; ctx.globalAlpha = 0.22; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = c.success; ctx.lineWidth = 2; ctx.stroke();
+      ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = c.success;
+      ctx.fillText('Gate = 0V (−3.3V vs S!)', 300, 25);
+
+      ctx.fillStyle = c.border; ctx.fillRect(gx, 36, gw, 20);
+      ctx.font = '11px sans-serif'; ctx.fillStyle = c.fg;
+      ctx.fillText('Glass Insulator (SiO₂)', 300, 50);
+
+      // Electric pull lines downward through glass
+      ctx.strokeStyle = c.success; ctx.lineWidth = 1.8; ctx.globalAlpha = 0.7;
+      for (let i = 0; i < 5; i++) {
+        const ax = gx + 24 + i * 38;
+        ctx.beginPath(); ctx.moveTo(ax, 36); ctx.lineTo(ax, 72); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+
+      // Active Battery Loop
+      const batY = 204;
+      ctx.strokeStyle = c.success; ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy + 30); ctx.lineTo(38, sy + 30); ctx.lineTo(38, batY); ctx.lineTo(234, batY);
+      ctx.moveTo(366, batY); ctx.lineTo(562, batY); ctx.lineTo(562, sy + 30); ctx.lineTo(sx + sw, sy + 30);
+      ctx.stroke();
+
+      ctx.beginPath(); ctx.roundRect(234, batY - 16, 132, 32, 7);
+      ctx.fillStyle = c.bg; ctx.fill(); ctx.strokeStyle = c.success; ctx.lineWidth = 2; ctx.stroke();
+      ctx.font = 'bold 12px monospace'; ctx.fillStyle = c.fg;
+      ctx.fillText('BATTERY (FLOWS!)', 300, batY + 4);
+
+      drawDot(62, sy + 30, '+', c.success, 11);
+      drawDot(538, sy + 30, '−', c.primary, 11);
+
+      // Phos tub body
+      ctx.beginPath(); ctx.roundRect(sx, sy, sw, sh, 8);
+      ctx.fillStyle = c.primary; ctx.globalAlpha = 0.12; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = c.success; ctx.lineWidth = 2; ctx.stroke();
+
+      // Boron (S) & Boron (D) pockets
+      ctx.fillStyle = c.success; ctx.globalAlpha = 0.24;
+      ctx.fillRect(sx + 2, sy + 2, pW - 2, pH);
+      ctx.fillRect(sx + sw - pW, sy + 2, pW - 2, pH);
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = c.success; ctx.lineWidth = 2;
+      ctx.strokeRect(sx + 2, sy + 2, pW - 2, pH);
+      ctx.strokeRect(sx + sw - pW, sy + 2, pW - 2, pH);
+
+      // Top (+) hole carpet connecting Left Boron -> Right Boron!
+      ctx.fillStyle = c.success; ctx.globalAlpha = 0.35;
+      ctx.fillRect(gx, sy + 2, gw, 30);
+      ctx.globalAlpha = 1;
+
+      ctx.font = 'bold 12px monospace'; ctx.fillStyle = c.fg; ctx.textAlign = 'center';
+      ctx.fillText('Boron (S)', sx + pW / 2, sy + 52);
+      ctx.fillText('Boron (D)', sx + sw - pW / 2, sy + 52);
+
+      // Phos (−) electrons pushed DOWN to bottom!
+      [225, 262, 300, 338, 375].forEach((ex) => drawDot(ex, sy + 72, '−', c.primary, 7));
+
+      // Continuous flowing (+) holes streaming Left (S = 3.3V) -> Right (D = Output)!
+      const speed = (now * 0.00055) % 1;
+      for (let k = 0; k < 7; k++) {
+        const f = (k / 7 + speed) % 1;
+        drawDot(sx + 14 + f * (sw - 28), sy + 18, '+', c.success, 7.5);
+      }
+      drawPathDots([[sx + sw, sy + 30], [562, sy + 30], [562, batY], [372, batY]], speed, 3, c.success);
+      drawPathDots([[228, batY], [38, batY], [38, sy + 30], [sx, sy + 30]], speed, 3, c.success);
+
+      ctx.font = 'bold 12px sans-serif'; ctx.fillStyle = c.success;
+      ctx.fillText('(−) pushed down -> (+) carpet connects Boron to Boron -> FLOWS!', 300, sy + sh - 10);
+
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

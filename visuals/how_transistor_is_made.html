@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2.5 min-w-0">
+    <div class="pb-1.5 border-b border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+      <span class="font-semibold text-[var(--foreground)]">How a Chip Factory Builds 1 NMOS Transistor (4 Steps)</span>
+      <span class="font-mono text-[var(--muted-foreground)]">Pure Si -> Dope -> Glass+Metal -> Switch!</span>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <!-- Step 1 -->
+      <div class="rounded-lg border border-[var(--card-border)] bg-[var(--card)] p-2.5 space-y-1.5">
+        <div class="text-xs font-mono font-bold text-[var(--muted-foreground)]">Step 1: Pure Silicon (No B, No P)</div>
+        <svg viewBox="0 0 240 82" class="w-full max-w-[240px] mx-auto block">
+          <rect x="10" y="18" width="220" height="54" rx="5" fill="var(--background)" stroke="var(--border)" stroke-width="1.5"/>
+          <text x="120" y="42" text-anchor="middle" fill="var(--foreground)" font-size="12" font-family="monospace" font-weight="700">100% Pure Silicon</text>
+          <text x="120" y="59" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">All electrons locked -> No flow</text>
+        </svg>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="rounded-lg border border-[var(--card-border)] bg-[var(--card)] p-2.5 space-y-1.5">
+        <div class="text-xs font-mono font-bold text-[var(--primary)]">Step 2: Dope Base (B) + 2 Islands (P)</div>
+        <svg viewBox="0 0 240 82" class="w-full max-w-[240px] mx-auto block">
+          <rect x="10" y="18" width="220" height="54" rx="5" fill="var(--success)" fill-opacity="0.14" stroke="var(--success)" stroke-width="1.5"/>
+          <rect x="14" y="20" width="60" height="32" rx="3" fill="var(--primary)" fill-opacity="0.28" stroke="var(--primary)" stroke-width="1.5"/>
+          <rect x="166" y="20" width="60" height="32" rx="3" fill="var(--primary)" fill-opacity="0.28" stroke="var(--primary)" stroke-width="1.5"/>
+          <text x="44" y="40" text-anchor="middle" fill="var(--foreground)" font-size="12" font-family="monospace" font-weight="700">N (S)</text>
+          <text x="196" y="40" text-anchor="middle" fill="var(--foreground)" font-size="12" font-family="monospace" font-weight="700">N (D)</text>
+          <text x="120" y="38" text-anchor="middle" fill="var(--error)" font-size="12" font-family="monospace" font-weight="700">P WALL</text>
+          <text x="120" y="64" text-anchor="middle" fill="var(--muted-foreground)" font-size="11">N-P border blocks current (OFF)</text>
+        </svg>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="rounded-lg border border-[var(--card-border)] bg-[var(--card)] p-2.5 space-y-1.5">
+        <div class="text-xs font-mono font-bold text-[var(--warning)]">Step 3: Add Glass + Metal Gate (G=0V)</div>
+        <svg viewBox="0 0 240 86" class="w-full max-w-[240px] mx-auto block">
+          <rect x="78" y="2" width="84" height="14" rx="2" fill="var(--border)" stroke="var(--muted-foreground)" stroke-width="1.2"/>
+          <text x="120" y="13" text-anchor="middle" fill="var(--foreground)" font-size="11" font-family="monospace" font-weight="700">G = 0V</text>
+          <rect x="74" y="16" width="92" height="7" fill="var(--warning)" fill-opacity="0.5"/>
+          <rect x="10" y="23" width="220" height="54" rx="5" fill="var(--success)" fill-opacity="0.14" stroke="var(--border)" stroke-width="1.5"/>
+          <rect x="14" y="25" width="60" height="32" rx="3" fill="var(--primary)" fill-opacity="0.28" stroke="var(--primary)" stroke-width="1.5"/>
+          <rect x="166" y="25" width="60" height="32" rx="3" fill="var(--primary)" fill-opacity="0.28" stroke="var(--primary)" stroke-width="1.5"/>
+          <text x="44" y="45" text-anchor="middle" fill="var(--foreground)" font-size="12" font-family="monospace" font-weight="700">N (S)</text>
+          <text x="196" y="45" text-anchor="middle" fill="var(--foreground)" font-size="12" font-family="monospace" font-weight="700">N (D)</text>
+          <text x="120" y="44" text-anchor="middle" fill="var(--muted-foreground)" font-size="12" font-family="monospace">BLOCKED</text>
+          <text x="120" y="69" text-anchor="middle" fill="var(--muted-foreground)" font-size="11">Yellow strip = quartz glass (SiO₂)</text>
+        </svg>
+      </div>
+
+      <!-- Step 4 -->
+      <div class="rounded-lg border border-[var(--primary)] bg-[var(--card)] p-2.5 space-y-1.5">
+        <div class="text-xs font-mono font-bold text-[var(--primary)]">Step 4: Apply +3.3V on Gate -> ON!</div>
+        <svg viewBox="0 0 240 86" class="w-full max-w-[240px] mx-auto block">
+          <rect x="78" y="2" width="84" height="14" rx="2" fill="var(--primary)" stroke="var(--primary)" stroke-width="1.2"/>
+          <text x="120" y="13" text-anchor="middle" fill="#ffffff" font-size="11" font-family="monospace" font-weight="700">G = +3.3V</text>
+          <rect x="74" y="16" width="92" height="7" fill="var(--warning)" fill-opacity="0.7"/>
+          <rect x="10" y="23" width="220" height="54" rx="5" fill="var(--success)" fill-opacity="0.14" stroke="var(--primary)" stroke-width="1.5"/>
+          <!-- Continuous N-N-N channel across top! -->
+          <rect x="14" y="25" width="60" height="32" rx="3" fill="var(--primary)" fill-opacity="0.35" stroke="var(--primary)" stroke-width="1.5"/>
+          <rect x="166" y="25" width="60" height="32" rx="3" fill="var(--primary)" fill-opacity="0.35" stroke="var(--primary)" stroke-width="1.5"/>
+          <rect x="74" y="25" width="92" height="16" fill="var(--primary)" fill-opacity="0.85"/>
+          <text x="44" y="45" text-anchor="middle" fill="var(--foreground)" font-size="12" font-family="monospace" font-weight="700">N (S)</text>
+          <text x="196" y="45" text-anchor="middle" fill="var(--foreground)" font-size="12" font-family="monospace" font-weight="700">N (D)</text>
+          <text x="120" y="37" text-anchor="middle" fill="#ffffff" font-size="11" font-family="monospace" font-weight="700">N CHANNEL!</text>
+          <text x="120" y="69" text-anchor="middle" fill="var(--primary)" font-size="11" font-weight="700">N -> N -> N: Wall gone, FLOWING!</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

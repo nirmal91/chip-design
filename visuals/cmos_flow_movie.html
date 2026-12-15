@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2 min-w-0">
+    <!-- Auto-playing movie header -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[var(--card-border)] text-xs">
+      <span class="font-semibold text-[var(--foreground)]">Live Animation: PMOS + NMOS Current Flow</span>
+      <span id="phase-badge" class="font-mono font-bold px-2 py-0.5 rounded border text-xs">Scene 1: Input = 0V</span>
+    </div>
+
+    <!-- Auto-playing 60fps Canvas -->
+    <div class="w-full overflow-x-auto">
+      <canvas id="stage" width="600" height="250" class="w-full max-w-[600px] mx-auto block rounded-lg border border-[var(--card-border)]"></canvas>
+    </div>
+
+    <!-- 3-Phase Movie Timeline Bar -->
+    <div class="grid grid-cols-3 gap-1.5 text-xs font-mono text-center">
+      <div id="seg-0" class="px-2 py-1 rounded border border-[var(--card-border)] bg-[var(--card)] transition-colors">1. 0V (PMOS ON)</div>
+      <div id="seg-1" class="px-2 py-1 rounded border border-[var(--card-border)] bg-[var(--card)] transition-colors">2. 1.65V FORBIDDEN</div>
+      <div id="seg-2" class="px-2 py-1 rounded border border-[var(--card-border)] bg-[var(--card)] transition-colors">3. 3.3V (NMOS ON)</div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+
+    let colors = {};
+    function readTheme() {
+      const s = getComputedStyle(document.documentElement);
+      const get = (v, fb) => s.getPropertyValue(v).trim() || fb;
+      colors = {
+        bg: get('--card', '#18181b'),
+        fg: get('--foreground', '#f4f4f5'),
+        muted: get('--muted-foreground', '#a1a1aa'),
+        border: get('--border', '#3f3f46'),
+        primary: get('--primary', '#3b82f6'),
+        success: get('--success', '#22c55e'),
+        warning: get('--warning', '#f59e0b'),
+        error: get('--error', '#ef4444')
+      };
+    }
+    readTheme();
+    window.addEventListener('themechange', readTheme);
+
+    // 12-second smooth looping movie:
+    // 0.0 - 4.0s : Input = 0.0V (PMOS ON -> charges output to 3.3V)
+    // 4.0 - 8.0s : Input = 1.65V (FORBIDDEN MIDDLE ZONE -> BOTH ON -> red short circuit!)
+    // 8.0 - 12.0s: Input = 3.3V (NMOS ON -> drains output to 0.0V)
+    const LOOP_MS = 12000;
+    const startTime = performance.now();
+
+    function drawRoundedRect(x, y, w, h, r, fill, stroke, lw = 2) {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+    }
+
+    function drawMOSFET(cx, cy, isPMOS, level, danger) {
+      // level: 0 = OFF, 1 = ON; danger: true in forbidden zone
+      const col = danger ? colors.error : (level > 0.5 ? (isPMOS ? colors.success : colors.primary) : colors.border);
+
+      // Subtle glow when conducting
+      if (level > 0.2) {
+        ctx.save();
+        ctx.fillStyle = col;
+        ctx.globalAlpha = danger ? 0.18 : 0.12;
+        ctx.beginPath();
+        ctx.roundRect(cx - 34, cy - 26, 68, 52, 8);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Outer faint box for clarity
+      drawRoundedRect(cx - 34, cy - 26, 68, 52, 8, null, col, 1.5);
+
+      // Gate plate (left vertical bar) + Oxide gap + Channel (right vertical bar)
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 3;
+      // Gate line
+      ctx.beginPath();
+      ctx.moveTo(cx - 12, cy - 15);
+      ctx.lineTo(cx - 12, cy + 15);
+      ctx.stroke();
+
+      // Inversion bubble for PMOS (shows it turns ON at 0V!)
+      if (isPMOS) {
+        ctx.beginPath();
+        ctx.arc(cx - 19, cy, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = colors.bg;
+        ctx.fill();
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      // Channel bar (dashed when OFF, solid glowing when ON)
+      ctx.save();
+      ctx.strokeStyle = col;
+      ctx.lineWidth = level > 0.2 ? 4 : 2.5;
+      if (level < 0.2) ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(cx - 4, cy - 16);
+      ctx.lineTo(cx - 4, cy + 16);
+      ctx.stroke();
+      ctx.restore();
+
+      // Source & Drain horizontal leads to vertical spine at cx + 14
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(cx - 4, cy - 14);
+      ctx.lineTo(cx + 14, cy - 14);
+      ctx.lineTo(cx + 14, cy - 26);
+      ctx.moveTo(cx - 4, cy + 14);
+      ctx.lineTo(cx + 14, cy + 14);
+      ctx.lineTo(cx + 14, cy + 26);
+      ctx.stroke();
+
+      // Label on right side of box
+      ctx.font = 'bold 12px monospace';
+      ctx.fillStyle = col;
+      ctx.textAlign = 'left';
+      ctx.fillText(isPMOS ? 'PMOS' : 'NMOS', cx + 40, cy - 4);
+      ctx.font = '12px sans-serif';
+      ctx.fillStyle = danger ? colors.error : (level > 0.5 ? colors.fg : colors.muted);
+      ctx.fillText(danger ? 'HALF-ON!' : (level > 0.5 ? 'ON (Flow)' : 'OFF (Block)'), cx + 40, cy + 12);
+    }
+
+    function drawParticles(pts, progress, count, color, radius = 4.5) {
+      // Computes total path length and places evenly spaced moving dots
+      let total = 0;
+      const lens = [];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const l = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+        lens.push(l);
+        total += l;
+      }
+      ctx.fillStyle = color;
+      for (let k = 0; k < count; k++) {
+        let d = ((k / count + progress) % 1) * total;
+        for (let i = 0; i < lens.length; i++) {
+          if (d <= lens[i]) {
+            const t = d / lens[i];
+            const px = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t;
+            const py = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t;
+            ctx.beginPath();
+            ctx.arc(px, py, radius, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+          }
+          d -= lens[i];
+        }
+      }
+    }
+
+    function updateTimeline(phase) {
+      const badge = document.getElementById('phase-badge');
+      const labels = [
+        { text: 'Scene 1: Input = 0V -> Output = 3.3V (1)', col: colors.success },
+        { text: 'Scene 2: 1.65V FORBIDDEN ZONE -> SHORT CIRCUIT!', col: colors.error },
+        { text: 'Scene 3: Input = 3.3V -> Output = 0V (0)', col: colors.primary }
+      ];
+      badge.textContent = labels[phase].text;
+      badge.style.borderColor = labels[phase].col;
+      badge.style.color = labels[phase].col;
+
+      for (let i = 0; i < 3; i++) {
+        const el = document.getElementById(`seg-${i}`);
+        if (i === phase) {
+          el.style.borderColor = labels[i].col;
+          el.style.color = labels[i].col;
+          el.style.fontWeight = '700';
+        } else {
+          el.style.borderColor = colors.border;
+          el.style.color = colors.muted;
+          el.style.fontWeight = '400';
+        }
+      }
+    }
+
+    let lastPhase = -1;
+
+    function frame(now) {
+      const elapsed = (now - startTime) % LOOP_MS;
+      const sec = elapsed / 1000;
+      const phase = sec < 4 ? 0 : (sec < 8 ? 1 : 2);
+      const localT = (sec % 4) / 4; // 0..1 within current scene
+
+      if (phase !== lastPhase) {
+        updateTimeline(phase);
+        lastPhase = phase;
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = colors.bg;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Coordinates
+      const spineX = 250;
+      const mosX = spineX - 14;
+      const pmosY = 76;
+      const nmosY = 172;
+      const midY = 124;
+
+      const isDanger = phase === 1;
+      const pmosLevel = phase === 0 ? 1 : (phase === 1 ? 0.65 : 0);
+      const nmosLevel = phase === 2 ? 1 : (phase === 1 ? 0.65 : 0);
+
+      const inColor = phase === 0 ? colors.primary : (phase === 1 ? colors.error : colors.success);
+      const outColor = phase === 0 ? colors.success : (phase === 1 ? colors.warning : colors.primary);
+
+      // 1. Top 3.3V Power Rail & Bottom 0V Ground Rail
+      drawRoundedRect(spineX - 52, 8, 104, 24, 6, colors.bg, isDanger ? colors.error : colors.success, 2);
+      ctx.font = 'bold 12px monospace';
+      ctx.fillStyle = isDanger ? colors.error : colors.success;
+      ctx.textAlign = 'center';
+      ctx.fillText('3.3V POWER', spineX, 24);
+
+      drawRoundedRect(spineX - 52, 218, 104, 24, 6, colors.bg, isDanger ? colors.error : colors.primary, 2);
+      ctx.fillStyle = isDanger ? colors.error : colors.primary;
+      ctx.fillText('0V GROUND', spineX, 234);
+
+      // 2. Vertical Spine Wires
+      ctx.lineWidth = 3.5;
+      // Top to PMOS
+      ctx.strokeStyle = isDanger ? colors.error : colors.success;
+      ctx.beginPath(); ctx.moveTo(spineX, 32); ctx.lineTo(spineX, pmosY - 26); ctx.stroke();
+      // PMOS to Midpoint
+      ctx.strokeStyle = isDanger ? colors.error : (phase === 0 ? colors.success : colors.border);
+      ctx.beginPath(); ctx.moveTo(spineX, pmosY + 26); ctx.lineTo(spineX, midY); ctx.stroke();
+      // Midpoint to NMOS
+      ctx.strokeStyle = isDanger ? colors.error : (phase === 2 ? colors.primary : colors.border);
+      ctx.beginPath(); ctx.moveTo(spineX, midY); ctx.lineTo(spineX, nmosY - 26); ctx.stroke();
+      // NMOS to Ground
+      ctx.strokeStyle = isDanger ? colors.error : colors.primary;
+      ctx.beginPath(); ctx.moveTo(spineX, nmosY + 26); ctx.lineTo(spineX, 218); ctx.stroke();
+
+      // 3. Input Box + Wires to Both Gates
+      const inVal = phase === 0 ? '0.0V (0)' : (phase === 1 ? '1.65V (!)' : '3.3V (1)');
+      drawRoundedRect(14, midY - 22, 104, 44, 8, colors.bg, inColor, 2);
+      ctx.font = '12px monospace';
+      ctx.fillStyle = colors.muted;
+      ctx.textAlign = 'center';
+      ctx.fillText('INPUT GATE', 66, midY - 5);
+      ctx.font = 'bold 13px monospace';
+      ctx.fillStyle = inColor;
+      ctx.fillText(inVal, 66, midY + 13);
+
+      ctx.strokeStyle = inColor;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(118, midY);
+      ctx.lineTo(156, midY);
+      ctx.moveTo(156, pmosY);
+      ctx.lineTo(156, nmosY);
+      ctx.moveTo(156, pmosY);
+      ctx.lineTo(mosX - 24, pmosY);
+      ctx.moveTo(156, nmosY);
+      ctx.lineTo(mosX - 12, nmosY);
+      ctx.stroke();
+
+      // 4. Output Wire to Right Box (Next Gate / LED)
+      ctx.strokeStyle = outColor;
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(spineX, midY);
+      ctx.lineTo(430, midY);
+      ctx.stroke();
+      // Junction dot
+      ctx.fillStyle = outColor;
+      ctx.beginPath(); ctx.arc(spineX, midY, 5, 0, Math.PI * 2); ctx.fill();
+
+      // Output Readout Card
+      const outVal = phase === 0 ? '3.3V (1)' : (phase === 1 ? '??? ~1.65V' : '0.0V (0)');
+      const outSub = phase === 0 ? 'Charged HIGH' : (phase === 1 ? 'Unstable!' : 'Drained LOW');
+      drawRoundedRect(430, midY - 30, 152, 60, 8, colors.bg, outColor, 2);
+      ctx.font = '12px monospace';
+      ctx.fillStyle = colors.muted;
+      ctx.textAlign = 'center';
+      ctx.fillText('OUTPUT WIRE', 506, midY - 12);
+      ctx.font = 'bold 13px monospace';
+      ctx.fillStyle = outColor;
+      ctx.fillText(outVal, 506, midY + 6);
+      ctx.font = '12px sans-serif';
+      ctx.fillStyle = colors.muted;
+      ctx.fillText(outSub, 506, midY + 22);
+
+      // 5. Draw PMOS & NMOS Proper Symbols
+      drawMOSFET(mosX, pmosY, true, pmosLevel, isDanger);
+      drawMOSFET(mosX, nmosY, false, nmosLevel, isDanger);
+
+      // 6. Animated Flowing Current Particles!
+      const flowSpeed = (now * 0.0009) % 1;
+      if (phase === 0) {
+        // Charging flow from 3.3V -> PMOS -> Output
+        drawParticles([[spineX, 34], [spineX, midY], [428, midY]], flowSpeed, 7, colors.success, 4.5);
+        // Subtle "Zero leak to ground" label
+        ctx.font = '12px sans-serif';
+        ctx.fillStyle = colors.success;
+        ctx.textAlign = 'center';
+        ctx.fillText('Zero current to ground (Cool)', 506, 206);
+      } else if (phase === 1) {
+        // RED SHORT-CIRCUIT TORRENT pouring straight from 3.3V -> PMOS -> NMOS -> 0V Ground!
+        const fastFlow = (now * 0.0018) % 1;
+        drawParticles([[spineX, 34], [spineX, 216]], fastFlow, 10, colors.error, 5.5);
+
+        // Pulsing heat warning box on bottom-right
+        const pulse = 0.65 + 0.35 * Math.sin(now * 0.012);
+        ctx.save();
+        ctx.globalAlpha = pulse;
+        drawRoundedRect(430, 184, 152, 46, 8, colors.error, colors.error, 1.5);
+        ctx.font = 'bold 12px monospace';
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.fillText('SHORT CIRCUIT!', 506, 203);
+        ctx.font = '12px sans-serif';
+        ctx.fillText('Wasting power & heat', 506, 220);
+        ctx.restore();
+      } else {
+        // Draining flow from Output -> NMOS -> 0V Ground
+        drawParticles([[428, midY], [spineX, midY], [spineX, 216]], flowSpeed, 7, colors.primary, 4.5);
+        ctx.font = '12px sans-serif';
+        ctx.fillStyle = colors.primary;
+        ctx.textAlign = 'center';
+        ctx.fillText('Zero leak from 3.3V (Cool)', 506, 206);
+      }
+
+      // 7. Subtle Scene Progress Bar along very bottom edge of canvas
+      ctx.fillStyle = colors.border;
+      ctx.fillRect(0, canvas.height - 4, canvas.width, 4);
+      ctx.fillStyle = isDanger ? colors.error : (phase === 0 ? colors.success : colors.primary);
+      ctx.fillRect(0, canvas.height - 4, canvas.width * (elapsed / LOOP_MS), 4);
+
+      requestAnimationFrame(frame);
+    }
+
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

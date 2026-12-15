@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2.5 min-w-0">
+    <div class="pb-1.5 border-b border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+      <span class="font-semibold text-[var(--foreground)]">CMOS Logic Gate — The 2-Valve Water-Pipe Analogy</span>
+      <span class="text-[var(--muted-foreground)]">PMOS (top) + NMOS (bottom)</span>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+      <!-- Panel 1: SAFE 0V -->
+      <div class="rounded-lg border border-[var(--success)] bg-[var(--card)] p-2.5 flex flex-col justify-between gap-2">
+        <div class="text-xs font-mono font-bold text-[var(--success)] text-center">SAFE: Input = 0V (0)</div>
+        <svg viewBox="0 0 180 180" class="w-full max-w-[180px] mx-auto block" role="img" aria-label="Safe 0V state">
+          <!-- Top Tank -->
+          <rect x="44" y="6" width="92" height="26" rx="6" fill="var(--success)" fill-opacity="0.18" stroke="var(--success)" stroke-width="2"/>
+          <text x="90" y="23" text-anchor="middle" fill="var(--foreground)" font-size="12" font-family="monospace" font-weight="700">3.3V Tank</text>
+          <!-- Upper pipe (blue/green active) -->
+          <line x1="90" y1="32" x2="90" y2="92" stroke="var(--success)" stroke-width="8"/>
+          <!-- Output pipe (active) -->
+          <line x1="90" y1="88" x2="152" y2="88" stroke="var(--success)" stroke-width="8"/>
+          <polygon points="150,80 166,88 150,96" fill="var(--success)"/>
+          <text x="134" y="75" text-anchor="middle" fill="var(--success)" font-size="12" font-family="monospace" font-weight="700">Out=1</text>
+          <!-- Lower pipe (blocked) -->
+          <line x1="90" y1="92" x2="90" y2="148" stroke="var(--border)" stroke-width="8"/>
+          <!-- PMOS Valve ON -->
+          <circle cx="90" cy="56" r="15" fill="var(--card)" stroke="var(--success)" stroke-width="2.5"/>
+          <line x1="90" y1="45" x2="90" y2="67" stroke="var(--success)" stroke-width="3"/>
+          <text x="36" y="60" text-anchor="middle" fill="var(--success)" font-size="12" font-family="monospace" font-weight="700">PMOS</text>
+          <text x="36" y="73" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">OPEN</text>
+          <!-- NMOS Valve OFF -->
+          <circle cx="90" cy="120" r="15" fill="var(--card)" stroke="var(--border)" stroke-width="2.5"/>
+          <line x1="79" y1="120" x2="101" y2="120" stroke="var(--muted-foreground)" stroke-width="3"/>
+          <text x="36" y="122" text-anchor="middle" fill="var(--muted-foreground)" font-size="12" font-family="monospace" font-weight="700">NMOS</text>
+          <text x="36" y="135" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">SHUT</text>
+          <!-- Bottom Drain -->
+          <rect x="44" y="148" width="92" height="24" rx="6" fill="var(--card)" stroke="var(--border)" stroke-width="2"/>
+          <text x="90" y="164" text-anchor="middle" fill="var(--muted-foreground)" font-size="12" font-family="monospace">0V Drain</text>
+        </svg>
+        <p class="text-xs text-[var(--muted-foreground)] text-center leading-snug">Top open, bottom shut. Clean <strong>3.3V (1)</strong>, zero leak.</p>
+      </div>
+
+      <!-- Panel 2: FORBIDDEN 1.65V -->
+      <div class="rounded-lg border-2 border-[var(--error)] bg-[var(--card)] p-2.5 flex flex-col justify-between gap-2">
+        <div class="text-xs font-mono font-bold text-[var(--error)] text-center">FORBIDDEN: 1.65V (!)</div>
+        <svg viewBox="0 0 180 180" class="w-full max-w-[180px] mx-auto block" role="img" aria-label="Forbidden 1.65V short circuit state">
+          <!-- Top Tank -->
+          <rect x="44" y="6" width="92" height="26" rx="6" fill="var(--error)" fill-opacity="0.18" stroke="var(--error)" stroke-width="2"/>
+          <text x="90" y="23" text-anchor="middle" fill="var(--foreground)" font-size="12" font-family="monospace" font-weight="700">3.3V Tank</text>
+          <!-- Straight-through short circuit pipe -->
+          <line x1="90" y1="32" x2="90" y2="148" stroke="var(--error)" stroke-width="9"/>
+          <!-- Output pipe (confused orange/warning) -->
+          <line x1="90" y1="88" x2="152" y2="88" stroke="var(--warning)" stroke-width="8"/>
+          <text x="136" y="75" text-anchor="middle" fill="var(--warning)" font-size="12" font-family="monospace" font-weight="700">Out=???</text>
+          <!-- PMOS HALF-ON -->
+          <circle cx="90" cy="56" r="15" fill="var(--card)" stroke="var(--error)" stroke-width="2.5"/>
+          <line x1="82" y1="48" x2="98" y2="64" stroke="var(--error)" stroke-width="3"/>
+          <text x="36" y="60" text-anchor="middle" fill="var(--error)" font-size="12" font-family="monospace" font-weight="700">PMOS</text>
+          <text x="36" y="73" text-anchor="middle" fill="var(--error)" font-size="12">HALF</text>
+          <!-- NMOS HALF-ON -->
+          <circle cx="90" cy="120" r="15" fill="var(--card)" stroke="var(--error)" stroke-width="2.5"/>
+          <line x1="82" y1="112" x2="98" y2="128" stroke="var(--error)" stroke-width="3"/>
+          <text x="36" y="122" text-anchor="middle" fill="var(--error)" font-size="12" font-family="monospace" font-weight="700">NMOS</text>
+          <text x="36" y="135" text-anchor="middle" fill="var(--error)" font-size="12">HALF</text>
+          <!-- Short circuit arrow -->
+          <polygon points="82,136 90,148 98,136" fill="var(--error)"/>
+          <!-- Bottom Drain -->
+          <rect x="44" y="148" width="92" height="24" rx="6" fill="var(--error)" fill-opacity="0.18" stroke="var(--error)" stroke-width="2"/>
+          <text x="90" y="164" text-anchor="middle" fill="var(--error)" font-size="12" font-family="monospace" font-weight="700">SHORT/HEAT</text>
+        </svg>
+        <p class="text-xs text-[var(--error)] text-center leading-snug font-medium">Both open! Power pours straight to drain + heat.</p>
+      </div>
+
+      <!-- Panel 3: SAFE 3.3V -->
+      <div class="rounded-lg border border-[var(--primary)] bg-[var(--card)] p-2.5 flex flex-col justify-between gap-2">
+        <div class="text-xs font-mono font-bold text-[var(--primary)] text-center">SAFE: Input = 3.3V (1)</div>
+        <svg viewBox="0 0 180 180" class="w-full max-w-[180px] mx-auto block" role="img" aria-label="Safe 3.3V state">
+          <!-- Top Tank -->
+          <rect x="44" y="6" width="92" height="26" rx="6" fill="var(--card)" stroke="var(--border)" stroke-width="2"/>
+          <text x="90" y="23" text-anchor="middle" fill="var(--muted-foreground)" font-size="12" font-family="monospace">3.3V Tank</text>
+          <!-- Upper pipe (blocked) -->
+          <line x1="90" y1="32" x2="90" y2="88" stroke="var(--border)" stroke-width="8"/>
+          <!-- Lower pipe (draining) -->
+          <line x1="90" y1="88" x2="90" y2="148" stroke="var(--primary)" stroke-width="8"/>
+          <!-- Output pipe (drained to 0) -->
+          <line x1="90" y1="88" x2="152" y2="88" stroke="var(--primary)" stroke-width="8"/>
+          <text x="134" y="75" text-anchor="middle" fill="var(--primary)" font-size="12" font-family="monospace" font-weight="700">Out=0</text>
+          <!-- PMOS Valve OFF -->
+          <circle cx="90" cy="56" r="15" fill="var(--card)" stroke="var(--border)" stroke-width="2.5"/>
+          <line x1="79" y1="56" x2="101" y2="56" stroke="var(--muted-foreground)" stroke-width="3"/>
+          <text x="36" y="60" text-anchor="middle" fill="var(--muted-foreground)" font-size="12" font-family="monospace" font-weight="700">PMOS</text>
+          <text x="36" y="73" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">SHUT</text>
+          <!-- NMOS Valve ON -->
+          <circle cx="90" cy="120" r="15" fill="var(--card)" stroke="var(--primary)" stroke-width="2.5"/>
+          <line x1="90" y1="109" x2="90" y2="131" stroke="var(--primary)" stroke-width="3"/>
+          <text x="36" y="122" text-anchor="middle" fill="var(--primary)" font-size="12" font-family="monospace" font-weight="700">NMOS</text>
+          <text x="36" y="135" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">OPEN</text>
+          <!-- Bottom Drain -->
+          <rect x="44" y="148" width="92" height="24" rx="6" fill="var(--primary)" fill-opacity="0.18" stroke="var(--primary)" stroke-width="2"/>
+          <text x="90" y="164" text-anchor="middle" fill="var(--foreground)" font-size="12" font-family="monospace" font-weight="700">0V Drain</text>
+        </svg>
+        <p class="text-xs text-[var(--muted-foreground)] text-center leading-snug">Top shut, bottom open. Clean <strong>0V (0)</strong>, zero leak.</p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

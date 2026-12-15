@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-1.5 space-y-1.5 min-w-0">
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-[var(--card-border)] text-xs">
+      <span class="font-semibold text-[var(--foreground)]">NMOS — 1. Gate = 0V (OFF / Blocked)</span>
+      <span class="font-mono font-bold text-[var(--error)]">Right Wall Stretches Wide</span>
+    </div>
+    <div class="w-full overflow-x-auto">
+      <canvas id="cv" width="600" height="235" class="w-full max-w-[600px] mx-auto block rounded-lg border border-[var(--error)]"></canvas>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('cv');
+    const ctx = canvas.getContext('2d');
+    let c = {};
+    function readTheme() {
+      const s = getComputedStyle(document.documentElement);
+      const get = (v, fb) => s.getPropertyValue(v).trim() || fb;
+      c = {
+        bg: get('--card', '#18181b'),
+        surface: get('--background', '#09090b'),
+        fg: get('--foreground', '#f4f4f5'),
+        muted: get('--muted-foreground', '#a1a1aa'),
+        border: get('--border', '#3f3f46'),
+        primary: get('--primary', '#3b82f6'),
+        success: get('--success', '#22c55e'),
+        warning: get('--warning', '#f59e0b'),
+        error: get('--error', '#ef4444')
+      };
+    }
+    readTheme();
+    window.addEventListener('themechange', readTheme);
+
+    function drawDot(x, y, sign, col, r = 7.5) {
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = col; ctx.fill();
+      ctx.font = 'bold 12px monospace'; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+      ctx.fillText(sign, x, y + 4);
+    }
+
+    const t0 = performance.now();
+    function frame(now) {
+      // Gentle breathing animation showing the (+) terminal pulling Right Phos (−) electrons outward -> widening wall
+      const p = ((now - t0) % 4000) / 4000;
+      const widen = Math.min(1, p / 0.55); // widens over 2.2s, holds 1.8s
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = c.surface; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const sx = 86, sy = 64, sw = 428, sh = 108;
+      const pW = 114, pH = 62;
+      const gx = sx + pW, gw = sw - 2 * pW;
+
+      // Gate (OFF) + Glass
+      ctx.beginPath(); ctx.roundRect(gx + 14, 8, gw - 28, 26, 6);
+      ctx.fillStyle = c.bg; ctx.fill();
+      ctx.strokeStyle = c.border; ctx.lineWidth = 2; ctx.stroke();
+      ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = c.muted;
+      ctx.fillText('Gate (G) = 0V (OFF)', 300, 25);
+
+      ctx.fillStyle = c.border; ctx.fillRect(gx, 36, gw, 20);
+      ctx.font = '11px sans-serif'; ctx.fillStyle = c.fg;
+      ctx.fillText('Glass Insulator (SiO₂)', 300, 50);
+
+      // Battery loop
+      const batY = 204;
+      ctx.strokeStyle = c.border; ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy + 30); ctx.lineTo(38, sy + 30); ctx.lineTo(38, batY); ctx.lineTo(234, batY);
+      ctx.moveTo(366, batY); ctx.lineTo(562, batY); ctx.lineTo(562, sy + 30); ctx.lineTo(sx + sw, sy + 30);
+      ctx.stroke();
+
+      ctx.beginPath(); ctx.roundRect(234, batY - 16, 132, 32, 7);
+      ctx.fillStyle = c.bg; ctx.fill(); ctx.strokeStyle = c.error; ctx.lineWidth = 2; ctx.stroke();
+      ctx.font = 'bold 12px monospace'; ctx.fillStyle = c.fg;
+      ctx.fillText('BATTERY (0 Flow)', 300, batY + 4);
+
+      drawDot(62, sy + 30, '−', c.primary, 11);
+      drawDot(538, sy + 30, '+', c.warning, 11);
+
+      // Boron wafer body
+      ctx.beginPath(); ctx.roundRect(sx, sy, sw, sh, 8);
+      ctx.fillStyle = c.success; ctx.globalAlpha = 0.12; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = c.border; ctx.lineWidth = 2; ctx.stroke();
+
+      // Phos (S) & Phos (D) pockets
+      ctx.fillStyle = c.primary; ctx.globalAlpha = 0.24;
+      ctx.fillRect(sx + 2, sy + 2, pW - 2, pH);
+      ctx.fillRect(sx + sw - pW, sy + 2, pW - 2, pH);
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = c.primary; ctx.lineWidth = 2;
+      ctx.strokeRect(sx + 2, sy + 2, pW - 2, pH);
+      ctx.strokeRect(sx + sw - pW, sy + 2, pW - 2, pH);
+
+      ctx.font = 'bold 12px monospace'; ctx.fillStyle = c.fg; ctx.textAlign = 'center';
+      ctx.fillText('Phos (S)', sx + pW / 2, sy + 18);
+      ctx.fillText('Phos (D)', sx + sw - pW / 2, sy + 18);
+
+      // Stretching red blocking wall on the right border!
+      const wallW = 24 + widen * 38;
+      ctx.fillStyle = c.error; ctx.globalAlpha = 0.22;
+      ctx.fillRect(sx + sw - pW - wallW, sy + 2, wallW, pH);
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = c.error; ctx.lineWidth = 2; ctx.setLineDash([5, 3]);
+      ctx.strokeRect(sx + sw - pW - wallW, sy + 2, wallW, pH);
+      ctx.setLineDash([]);
+
+      ctx.font = 'bold 11px monospace'; ctx.fillStyle = c.error;
+      ctx.fillText('WALL', sx + sw - pW - wallW / 2, sy + 30);
+      ctx.fillText('BLOCKS', sx + sw - pW - wallW / 2, sy + 46);
+
+      // Left Phos (−) pushed toward middle
+      drawDot(sx + 68, sy + 42, '−', c.primary, 7);
+      drawDot(sx + 96, sy + 42, '−', c.primary, 7);
+
+      // Right Phos (−) pulled far right toward (+) battery!
+      const shiftR = widen * 14;
+      drawDot(sx + sw - 34 + shiftR * 0.6, sy + 42, '−', c.primary, 7);
+      drawDot(sx + sw - 58 + shiftR, sy + 42, '−', c.primary, 7);
+
+      // Boron (+) holes in middle-top
+      [224, 256, 288].forEach((hx) => drawDot(hx, sy + 34, '+', c.success, 7));
+
+      ctx.font = 'bold 12px sans-serif'; ctx.fillStyle = c.error;
+      ctx.fillText('Right Phos gets (+) -> pulls (−) right -> Giant Wall blocks everything!', 300, sy + sh - 12);
+
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

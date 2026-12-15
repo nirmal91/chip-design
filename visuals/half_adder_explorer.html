@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-3 min-w-0">
+    <!-- Top bar -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs">
+      <span class="font-medium text-[var(--muted-foreground)]">
+        How <code class="font-mono text-[var(--foreground)]">A + B</code> becomes 2 logic gates (1-Bit Half Adder)
+      </span>
+      <span id="math-summary" class="font-mono font-semibold text-[var(--primary)] tabular-nums">1 + 1 = 10₂ (decimal 2)</span>
+    </div>
+
+    <!-- Interactive gate diagram -->
+    <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+      <!-- Left: Inputs -->
+      <div class="sm:col-span-3 flex sm:flex-col gap-2 justify-center">
+        <button id="btn-a" type="button" class="flex-1 sm:flex-none flex items-center justify-between gap-2 px-3 py-2 rounded border font-mono text-xs font-semibold cursor-pointer transition-colors">
+          <span>Input A</span>
+          <span id="val-a" class="text-sm font-bold">1</span>
+        </button>
+        <button id="btn-b" type="button" class="flex-1 sm:flex-none flex items-center justify-between gap-2 px-3 py-2 rounded border font-mono text-xs font-semibold cursor-pointer transition-colors">
+          <span>Input B</span>
+          <span id="val-b" class="text-sm font-bold">1</span>
+        </button>
+      </div>
+
+      <!-- Center: Two Gates -->
+      <div class="sm:col-span-5 space-y-2">
+        <div id="gate-xor" class="rounded-lg border px-3 py-2 transition-colors">
+          <div class="flex items-center justify-between text-xs font-mono">
+            <span class="font-bold">XOR Gate</span>
+            <span id="xor-out" class="font-bold">0</span>
+          </div>
+          <div id="xor-rule" class="text-xs text-[var(--muted-foreground)] mt-0.5">1 if A ≠ B (gives Sum bit)</div>
+        </div>
+        <div id="gate-and" class="rounded-lg border px-3 py-2 transition-colors">
+          <div class="flex items-center justify-between text-xs font-mono">
+            <span class="font-bold">AND Gate</span>
+            <span id="and-out" class="font-bold">1</span>
+          </div>
+          <div id="and-rule" class="text-xs text-[var(--muted-foreground)] mt-0.5">1 if A = 1 and B = 1 (gives Carry)</div>
+        </div>
+      </div>
+
+      <!-- Right: Outputs -->
+      <div class="sm:col-span-4 flex sm:flex-col gap-2 justify-center">
+        <div id="out-sum-box" class="flex-1 sm:flex-none flex items-center justify-between px-3 py-2 rounded border font-mono text-xs transition-colors">
+          <span>Sum <span class="text-[var(--muted-foreground)] font-sans">(1s)</span></span>
+          <span id="out-sum" class="text-sm font-bold">0</span>
+        </div>
+        <div id="out-carry-box" class="flex-1 sm:flex-none flex items-center justify-between px-3 py-2 rounded border font-mono text-xs transition-colors">
+          <span>Carry <span class="text-[var(--muted-foreground)] font-sans">(2s)</span></span>
+          <span id="out-carry" class="text-sm font-bold">1</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mini Truth Table (highlights active row) -->
+    <div class="pt-2 border-t border-[var(--card-border)] overflow-x-auto">
+      <div class="grid grid-cols-4 gap-1 text-center font-mono text-xs" id="truth-grid"></div>
+    </div>
+  </div>
+
+  <script>
+    const state = { a: 1, b: 1 };
+
+    function render() {
+      const sum = state.a ^ state.b;
+      const carry = state.a & state.b;
+      const dec = state.a + state.b;
+
+      document.getElementById('val-a').textContent = state.a;
+      document.getElementById('val-b').textContent = state.b;
+      document.getElementById('xor-out').textContent = `out = ${sum}`;
+      document.getElementById('and-out').textContent = `out = ${carry}`;
+      document.getElementById('out-sum').textContent = sum;
+      document.getElementById('out-carry').textContent = carry;
+      document.getElementById('math-summary').textContent =
+        `${state.a} + ${state.b} = ${carry}${sum}₂ (decimal ${dec})`;
+
+      const styleBtn = (id, on) => {
+        const el = document.getElementById(id);
+        el.className = `flex-1 sm:flex-none flex items-center justify-between gap-2 px-3 py-2 rounded border font-mono text-xs font-semibold cursor-pointer transition-colors ${
+          on
+            ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+            : 'bg-[var(--card)] text-[var(--foreground)] border-[var(--card-border)] hover:border-[var(--primary)]'
+        }`;
+      };
+      styleBtn('btn-a', state.a);
+      styleBtn('btn-b', state.b);
+
+      document.getElementById('gate-xor').className = `rounded-lg border px-3 py-2 transition-colors ${
+        sum
+          ? 'bg-[var(--card)] border-[var(--success)]'
+          : 'bg-[var(--card)] border-[var(--card-border)]'
+      }`;
+      document.getElementById('gate-and').className = `rounded-lg border px-3 py-2 transition-colors ${
+        carry
+          ? 'bg-[var(--card)] border-[var(--warning)]'
+          : 'bg-[var(--card)] border-[var(--card-border)]'
+      }`;
+
+      document.getElementById('out-sum-box').className = `flex-1 sm:flex-none flex items-center justify-between px-3 py-2 rounded border font-mono text-xs transition-colors ${
+        sum
+          ? 'bg-[var(--success)] text-[var(--primary-foreground)] border-[var(--success)]'
+          : 'bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--card-border)]'
+      }`;
+      document.getElementById('out-carry-box').className = `flex-1 sm:flex-none flex items-center justify-between px-3 py-2 rounded border font-mono text-xs transition-colors ${
+        carry
+          ? 'bg-[var(--warning)] text-[var(--primary-foreground)] border-[var(--warning)]'
+          : 'bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--card-border)]'
+      }`;
+
+      const rows = [
+        [0, 0], [0, 1], [1, 0], [1, 1]
+      ];
+      const grid = document.getElementById('truth-grid');
+      grid.innerHTML = '';
+      rows.forEach(([ra, rb]) => {
+        const active = ra === state.a && rb === state.b;
+        const c = ra & rb;
+        const s = ra ^ rb;
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        cell.className = `px-2 py-1.5 rounded border cursor-pointer transition-colors ${
+          active
+            ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-semibold'
+            : 'bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--card-border)] hover:text-[var(--foreground)]'
+        }`;
+        cell.textContent = `${ra}+${rb} = ${c}${s}`;
+        cell.addEventListener('click', () => {
+          state.a = ra;
+          state.b = rb;
+          render();
+        });
+        grid.appendChild(cell);
+      });
+    }
+
+    document.getElementById('btn-a').addEventListener('click', () => {
+      state.a ^= 1;
+      render();
+    });
+    document.getElementById('btn-b').addEventListener('click', () => {
+      state.b ^= 1;
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>

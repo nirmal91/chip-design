@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-1.5 space-y-1.5 min-w-0">
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-[var(--card-border)] text-xs">
+      <span class="font-semibold text-[var(--foreground)]">3. NOR Gate — 4 Transistors (2 PMOS Series Top + 2 NMOS Parallel Bottom)</span>
+      <span id="lbl" class="font-mono font-bold text-[var(--success)]">A=0, B=0 -> Out=1</span>
+    </div>
+    <div class="w-full overflow-x-auto">
+      <canvas id="cv" width="600" height="235" class="w-full max-w-[600px] mx-auto block rounded-lg border border-[var(--card-border)]"></canvas>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById('cv');
+    const ctx = canvas.getContext('2d');
+    let c = {};
+    function readTheme() {
+      const s = getComputedStyle(document.documentElement);
+      const get = (v, fb) => s.getPropertyValue(v).trim() || fb;
+      c = { bg: get('--card', '#18181b'), surface: get('--background', '#09090b'), fg: get('--foreground', '#f4f4f5'), muted: get('--muted-foreground', '#a1a1aa'), border: get('--border', '#3f3f46'), primary: get('--primary', '#3b82f6'), success: get('--success', '#22c55e'), warning: get('--warning', '#f59e0b') };
+    }
+    readTheme(); window.addEventListener('themechange', readTheme);
+
+    function drawSw(x, y, label, isPMOS, isOn) {
+      const col = isOn ? (isPMOS ? c.success : c.primary) : c.border;
+      ctx.beginPath(); ctx.roundRect(x - 38, y - 15, 76, 30, 6);
+      ctx.fillStyle = isOn ? col : c.bg; ctx.globalAlpha = isOn ? 0.22 : 1; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = col; ctx.lineWidth = isOn ? 2.2 : 1.5; ctx.stroke();
+      ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = isOn ? col : c.muted;
+      ctx.fillText(label, x, y - 1);
+      ctx.font = '10px sans-serif';
+      ctx.fillText(isOn ? 'ON' : 'OFF', x, y + 11);
+    }
+
+    const combos = [[0,0],[0,1],[1,0],[1,1]];
+    const t0 = performance.now();
+    let lastIdx = -1;
+
+    function frame(now) {
+      const idx = Math.floor(((now - t0) / 2400) % 4);
+      const [a, b] = combos[idx];
+      const out = (a | b) ? 0 : 1;
+      const outCol = out ? c.success : c.primary;
+
+      if (idx !== lastIdx) {
+        const el = document.getElementById('lbl');
+        el.textContent = `A=${a}, B=${b}  ->  Out=${out} ${out === 1 ? '(Both PMOS ON!)' : '(Bottom NMOS ON)'}`;
+        el.style.color = outCol;
+        lastIdx = idx;
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = c.surface; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const xL = 138, xR = 232, cx = 185;
+      // 3.3V top & 0V bottom
+      ctx.strokeStyle = c.success; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(130, 22); ctx.lineTo(240, 22); ctx.stroke();
+      ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = c.success;
+      ctx.fillText('3.3V Power (Top — Series)', cx, 14);
+
+      ctx.strokeStyle = c.primary; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(100, 214); ctx.lineTo(270, 214); ctx.stroke();
+      ctx.fillStyle = c.primary; ctx.fillText('0V Ground (Bottom — Parallel)', cx, 228);
+
+      // Top Series Wires (PMOS A stacked above PMOS B)
+      const pAOn = a === 0, pBOn = b === 0, bothP = pAOn && pBOn;
+      ctx.strokeStyle = bothP ? c.success : c.border; ctx.lineWidth = bothP ? 3.5 : 2;
+      ctx.beginPath(); ctx.moveTo(cx, 22); ctx.lineTo(cx, 134); ctx.stroke();
+
+      // Bottom Parallel Wires (NMOS A left, NMOS B right)
+      const nAOn = a === 1, nBOn = b === 1;
+      ctx.strokeStyle = !out ? c.primary : c.border; ctx.lineWidth = !out ? 3.5 : 2;
+      ctx.beginPath(); ctx.moveTo(xL, 134); ctx.lineTo(xR, 134); ctx.stroke();
+      ctx.strokeStyle = nAOn ? c.primary : c.border; ctx.lineWidth = nAOn ? 3.5 : 2;
+      ctx.beginPath(); ctx.moveTo(xL, 134); ctx.lineTo(xL, 214); ctx.stroke();
+      ctx.strokeStyle = nBOn ? c.primary : c.border; ctx.lineWidth = nBOn ? 3.5 : 2;
+      ctx.beginPath(); ctx.moveTo(xR, 134); ctx.lineTo(xR, 214); ctx.stroke();
+
+      // Output wire
+      ctx.strokeStyle = outCol; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(cx, 134); ctx.lineTo(318, 134); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, 134, 5, 0, Math.PI * 2); ctx.fillStyle = outCol; ctx.fill();
+
+      ctx.beginPath(); ctx.roundRect(318, 114, 86, 40, 7);
+      ctx.fillStyle = outCol; ctx.globalAlpha = 0.2; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = outCol; ctx.lineWidth = 2; ctx.stroke();
+      ctx.font = 'bold 13px monospace'; ctx.fillStyle = outCol;
+      ctx.fillText(`Out = ${out}`, 361, 138);
+
+      // Left input box
+      ctx.beginPath(); ctx.roundRect(14, 44, 64, 58, 7);
+      ctx.fillStyle = c.bg; ctx.fill(); ctx.strokeStyle = c.warning; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.font = 'bold 12px monospace'; ctx.fillStyle = c.warning;
+      ctx.fillText(`A = ${a}`, 46, 68);
+      ctx.fillText(`B = ${b}`, 46, 90);
+
+      // Flowing dot
+      const f = (now * 0.0012) % 1;
+      ctx.beginPath();
+      if (out === 1) {
+        const d = f * 245;
+        const px = d < 112 ? cx : cx + (d - 112);
+        const py = d < 112 ? 22 + d : 134;
+        ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fillStyle = c.success; ctx.fill();
+      } else {
+        const dstX = nAOn ? xL : xR;
+        const d = f * 210;
+        const px = d < 130 ? 318 - ((318 - dstX) * (d / 130)) : dstX;
+        const py = d < 130 ? 134 : 134 + (d - 130);
+        ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fillStyle = c.primary; ctx.fill();
+      }
+
+      // Draw 4 transistors
+      drawSw(cx, 54, 'PMOS A', true, pAOn);
+      drawSw(cx, 100, 'PMOS B', true, pBOn);
+      drawSw(xL, 174, 'NMOS A', false, nAOn);
+      drawSw(xR, 174, 'NMOS B', false, nBOn);
+
+      // Truth Table on right
+      const tx = 424, ty = 26, tw = 162;
+      ctx.beginPath(); ctx.roundRect(tx, ty, tw, 182, 8);
+      ctx.fillStyle = c.bg; ctx.fill(); ctx.strokeStyle = c.border; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.font = 'bold 12px monospace'; ctx.fillStyle = c.fg;
+      ctx.fillText('NOR Truth Table', tx + tw / 2, ty + 22);
+      ctx.font = '11px monospace'; ctx.fillStyle = c.muted;
+      ctx.fillText('A  B  |  Out', tx + tw / 2, ty + 42);
+
+      combos.forEach(([ra, rb], i) => {
+        const ro = (ra | rb) ? 0 : 1;
+        const ry = ty + 62 + i * 28;
+        const active = i === idx;
+        if (active) {
+          ctx.beginPath(); ctx.roundRect(tx + 10, ry - 14, tw - 20, 22, 4);
+          ctx.fillStyle = outCol; ctx.globalAlpha = 0.25; ctx.fill(); ctx.globalAlpha = 1;
+        }
+        ctx.font = active ? 'bold 12px monospace' : '12px monospace';
+        ctx.fillStyle = active ? outCol : c.muted;
+        ctx.fillText(`${ra}  ${rb}  |   ${ro}`, tx + tw / 2, ry + 1);
+      });
+
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

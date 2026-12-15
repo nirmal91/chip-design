@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2 min-w-0">
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[var(--card-border)] text-xs">
+      <span class="font-semibold text-[var(--foreground)]">Slow Motion (NMOS Only): How +3.3V on Gate Erases the Middle P-Wall</span>
+      <span id="step-lbl" class="font-mono font-bold px-2 py-0.5 rounded border">Stage 1 of 3</span>
+    </div>
+
+    <div class="w-full overflow-x-auto">
+      <canvas id="wall" width="600" height="245" class="w-full max-w-[600px] mx-auto block rounded-lg border border-[var(--card-border)]"></canvas>
+    </div>
+
+    <div class="grid grid-cols-3 gap-1.5 text-xs font-mono text-center">
+      <div id="st-0" class="px-2 py-1 rounded border border-[var(--card-border)] bg-[var(--card)]">1. G=0V (Wall blocks)</div>
+      <div id="st-1" class="px-2 py-1 rounded border border-[var(--card-border)] bg-[var(--card)]">2. G=+3.3V pulls (−) up</div>
+      <div id="st-2" class="px-2 py-1 rounded border border-[var(--card-border)] bg-[var(--card)]">3. Bridge formed (ON!)</div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('wall');
+    const ctx = canvas.getContext('2d');
+
+    let c = {};
+    function readTheme() {
+      const s = getComputedStyle(document.documentElement);
+      const get = (v, fb) => s.getPropertyValue(v).trim() || fb;
+      c = {
+        bg: get('--card', '#18181b'),
+        surface: get('--background', '#09090b'),
+        fg: get('--foreground', '#f4f4f5'),
+        muted: get('--muted-foreground', '#a1a1aa'),
+        border: get('--border', '#3f3f46'),
+        primary: get('--primary', '#3b82f6'),
+        success: get('--success', '#22c55e'),
+        warning: get('--warning', '#f59e0b'),
+        error: get('--error', '#ef4444')
+      };
+    }
+    readTheme();
+    window.addEventListener('themechange', readTheme);
+
+    const STAGE_MS = 4500;
+    const LOOP_MS = STAGE_MS * 3;
+    const t0 = performance.now();
+
+    function drawCharge(x, y, sign, col, r = 7.5) {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = col;
+      ctx.fill();
+      ctx.font = 'bold 12px monospace';
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.fillText(sign, x, y + 4);
+    }
+
+    let lastStage = -1;
+    function updateHeader(stage) {
+      const lbl = document.getElementById('step-lbl');
+      const cfg = [
+        { text: 'Stage 1: G = 0V -> P-Wall Blocks (OFF)', col: c.error },
+        { text: 'Stage 2: G = +3.3V -> Pushes (+) Down, Pulls (−) Up', col: c.warning },
+        { text: 'Stage 3: (−) Carpet Connects S to D -> ON!', col: c.primary }
+      ];
+      lbl.textContent = cfg[stage].text;
+      lbl.style.color = cfg[stage].col;
+      lbl.style.borderColor = cfg[stage].col;
+
+      for (let i = 0; i < 3; i++) {
+        const el = document.getElementById(`st-${i}`);
+        if (i === stage) {
+          el.style.borderColor = cfg[i].col;
+          el.style.color = cfg[i].col;
+          el.style.fontWeight = '700';
+        } else {
+          el.style.borderColor = c.border;
+          el.style.color = c.muted;
+          el.style.fontWeight = '400';
+        }
+      }
+    }
+
+    function frame(now) {
+      const elapsed = (now - t0) % LOOP_MS;
+      const stage = Math.floor(elapsed / STAGE_MS);
+      const localT = (elapsed % STAGE_MS) / STAGE_MS; // 0..1 inside stage
+
+      if (stage !== lastStage) {
+        updateHeader(stage);
+        lastStage = stage;
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = c.surface;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Geometry
+      const bx = 30, by = 82, bw = 540, bh = 148;
+      const gx = 190, gw = 220;
+
+      // 1. Metal Gate plate (G)
+      const gateHigh = stage >= 1;
+      const gateCol = gateHigh ? c.warning : c.border;
+      ctx.beginPath();
+      ctx.roundRect(gx, 18, gw, 32, 6);
+      ctx.fillStyle = gateHigh ? c.warning : c.bg;
+      ctx.globalAlpha = gateHigh ? 0.25 : 1;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = gateCol;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.font = 'bold 13px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = gateHigh ? c.warning : c.muted;
+      ctx.fillText(gateHigh ? 'G = +3.3V  (+ + + + +)' : 'G = 0V (Neutral)', gx + gw / 2, 39);
+
+      // 2. Glass insulator (SiO2)
+      ctx.fillStyle = c.border;
+      ctx.fillRect(gx - 12, 52, gw + 24, 24);
+      ctx.font = '12px sans-serif';
+      ctx.fillStyle = c.fg;
+      ctx.fillText('Glass Insulator (SiO₂ — blocks current, lets electric pull through)', gx + gw / 2, 68);
+
+      // 3. Silicon wafer base (P-type: Silicon + Boron)
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 8);
+      ctx.fillStyle = c.bg;
+      ctx.fill();
+      ctx.strokeStyle = c.border;
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      // Left N pocket (S) & Right N pocket (D)
+      const pW = 145, pH = 82;
+      ctx.fillStyle = c.primary;
+      ctx.globalAlpha = 0.22;
+      ctx.fillRect(bx + 4, by + 4, pW, pH);
+      ctx.fillRect(bx + bw - pW - 4, by + 4, pW, pH);
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = c.primary;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(bx + 4, by + 4, pW, pH);
+      ctx.strokeRect(bx + bw - pW - 4, by + 4, pW, pH);
+
+      ctx.font = 'bold 13px monospace';
+      ctx.fillStyle = c.fg;
+      ctx.textAlign = 'center';
+      ctx.fillText('S: N-type (Phos)', bx + 4 + pW / 2, by + 26);
+      ctx.fillText('D: N-type (Phos)', bx + bw - 4 - pW / 2, by + 26);
+
+      // Static (−) dots inside S & D pockets
+      const sdDots = [
+        [bx + 40, by + 56], [bx + 82, by + 64], [bx + 120, by + 52],
+        [bx + bw - 120, by + 52], [bx + bw - 82, by + 64], [bx + bw - 40, by + 56]
+      ];
+      sdDots.forEach(([x, y]) => drawCharge(x, y, '−', c.primary, 7));
+
+      // Compute smooth transition factor `pull` (0 in stage 0, 0->1 in stage 1, 1 in stage 2)
+      const pull = stage === 0 ? 0 : (stage === 1 ? Math.min(1, localT * 1.25) : 1);
+
+      // Electric field downward arrows when gateHigh
+      if (gateHigh) {
+        ctx.strokeStyle = c.warning;
+        ctx.lineWidth = 1.8;
+        ctx.globalAlpha = 0.65;
+        for (let i = 0; i < 5; i++) {
+          const ax = gx + 25 + i * 42;
+          ctx.beginPath();
+          ctx.moveTo(ax, 54);
+          ctx.lineTo(ax, 96);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // Middle P-type holes (+) — pushed DOWN from y=110 to y=196 as pull goes 0->1!
+      const holeY = 116 + pull * 78;
+      const holeXs = [218, 260, 300, 340, 382];
+      holeXs.forEach((hx, i) => {
+        const wobble = Math.sin(now * 0.003 + i) * 2;
+        drawCharge(hx, holeY + wobble, '+', c.success, 7.5);
+      });
+
+      // Label for P-type body
+      ctx.font = '12px sans-serif';
+      ctx.fillStyle = c.success;
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        pull < 0.3 ? 'Middle: P-type (Boron + holes)' : 'Positive (+) holes pushed DOWN away from +3.3V',
+        300,
+        by + bh - 12
+      );
+
+      // In Stage 0: draw bright RED barrier walls between N and P!
+      if (stage === 0) {
+        ctx.strokeStyle = c.error;
+        ctx.lineWidth = 4;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(bx + pW + 7, by + 4);
+        ctx.lineTo(bx + pW + 7, by + pH + 6);
+        ctx.moveTo(bx + bw - pW - 7, by + 4);
+        ctx.lineTo(bx + bw - pW - 7, by + pH + 6);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.font = 'bold 12px monospace';
+        ctx.fillStyle = c.error;
+        ctx.fillText('WALLS BLOCK FLOW (OFF)', 300, by + 74);
+      }
+
+      // In Stage 1: show (−) electrons rising up toward the glass!
+      if (stage === 1) {
+        const chH = 30 * pull;
+        ctx.fillStyle = c.primary;
+        ctx.globalAlpha = 0.28 * pull;
+        ctx.fillRect(bx + pW + 4, by + 4, bw - 2 * pW - 8, chH);
+        ctx.globalAlpha = 1;
+
+        const riseY = 160 - pull * 58;
+        [218, 260, 300, 340, 382].forEach((ex) => {
+          drawCharge(ex, riseY, '−', c.primary, 7.5);
+        });
+      }
+
+      // In Stage 2: Continuous N-type electron carpet across top -> FLOWING!
+      if (stage === 2) {
+        ctx.fillStyle = c.primary;
+        ctx.globalAlpha = 0.35;
+        ctx.fillRect(bx + pW + 4, by + 4, bw - 2 * pW - 8, 34);
+        ctx.globalAlpha = 1;
+
+        // Animated flowing (−) electrons streaming smoothly from S -> across carpet -> D!
+        const speed = (now * 0.00055) % 1;
+        const startX = bx + 18;
+        const endX = bx + bw - 18;
+        for (let k = 0; k < 7; k++) {
+          const frac = (k / 7 + speed) % 1;
+          const fx = startX + frac * (endX - startX);
+          drawCharge(fx, by + 21, '−', c.primary, 7.5);
+        }
+
+        ctx.font = 'bold 12px monospace';
+        ctx.fillStyle = c.primary;
+        ctx.fillText('N -> N -> N CARPET FORMED: FLOWING (ON!)', 300, by + 64);
+      }
+
+      // Bottom progress bar
+      ctx.fillStyle = c.border;
+      ctx.fillRect(0, canvas.height - 4, canvas.width, 4);
+      ctx.fillStyle = stage === 0 ? c.error : (stage === 1 ? c.warning : c.primary);
+      ctx.fillRect(0, canvas.height - 4, canvas.width * (elapsed / LOOP_MS), 4);
+
+      requestAnimationFrame(frame);
+    }
+
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

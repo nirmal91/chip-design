@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-1.5 space-y-1.5 min-w-0">
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-[var(--card-border)] text-xs">
+      <span class="font-semibold text-[var(--foreground)]">Phos | Boron — Case 1: (−) on Phos, (+) on Boron</span>
+      <span class="font-mono font-bold text-[var(--success)]">Wall Crushed -> FLOWS!</span>
+    </div>
+    <div class="w-full overflow-x-auto">
+      <canvas id="cv" width="600" height="210" class="w-full max-w-[600px] mx-auto block rounded-lg border border-[var(--success)]"></canvas>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('cv');
+    const ctx = canvas.getContext('2d');
+    let c = {};
+    function readTheme() {
+      const s = getComputedStyle(document.documentElement);
+      const get = (v, fb) => s.getPropertyValue(v).trim() || fb;
+      c = {
+        bg: get('--card', '#18181b'), surface: get('--background', '#09090b'),
+        fg: get('--foreground', '#f4f4f5'), muted: get('--muted-foreground', '#a1a1aa'),
+        border: get('--border', '#3f3f46'), primary: get('--primary', '#3b82f6'),
+        success: get('--success', '#22c55e'), warning: get('--warning', '#f59e0b'), error: get('--error', '#ef4444')
+      };
+    }
+    readTheme();
+    window.addEventListener('themechange', readTheme);
+
+    function drawDot(x, y, sign, col, r = 7.5) {
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = col; ctx.fill();
+      ctx.font = 'bold 12px monospace'; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+      ctx.fillText(sign, x, y + 4);
+    }
+
+    function drawPathDots(pts, progress, count, col) {
+      let total = 0; const lens = [];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const l = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+        lens.push(l); total += l;
+      }
+      for (let k = 0; k < count; k++) {
+        let d = ((k / count + progress) % 1) * total;
+        for (let i = 0; i < lens.length; i++) {
+          if (d <= lens[i]) {
+            const f = d / lens[i];
+            drawDot(pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f, '−', col, 6.5);
+            break;
+          }
+          d -= lens[i];
+        }
+      }
+    }
+
+    function frame(now) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = c.surface; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const sx = 95, sy = 28, sw = 410, sh = 92;
+      const midX = sx + sw / 2;
+      const batY = 172;
+
+      // Wire loop
+      ctx.strokeStyle = c.success; ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy + sh / 2); ctx.lineTo(42, sy + sh / 2); ctx.lineTo(42, batY); ctx.lineTo(240, batY);
+      ctx.moveTo(360, batY); ctx.lineTo(558, batY); ctx.lineTo(558, sy + sh / 2); ctx.lineTo(sx + sw, sy + sh / 2);
+      ctx.stroke();
+
+      // Battery
+      ctx.beginPath(); ctx.roundRect(240, batY - 18, 120, 36, 8);
+      ctx.fillStyle = c.bg; ctx.fill(); ctx.strokeStyle = c.success; ctx.lineWidth = 2; ctx.stroke();
+      ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = c.fg;
+      ctx.fillText('BATTERY', 300, batY - 1);
+      ctx.font = '11px sans-serif'; ctx.fillStyle = c.success;
+      ctx.fillText('Pushes inward', 300, batY + 13);
+
+      drawDot(66, sy + sh / 2, '−', c.primary, 11);
+      drawDot(534, sy + sh / 2, '+', c.success, 11);
+
+      // Silicon blocks
+      ctx.fillStyle = c.primary; ctx.globalAlpha = 0.16; ctx.fillRect(sx, sy, sw / 2, sh);
+      ctx.fillStyle = c.success; ctx.fillRect(midX, sy, sw / 2, sh); ctx.globalAlpha = 1;
+      ctx.strokeStyle = c.border; ctx.lineWidth = 2; ctx.strokeRect(sx, sy, sw, sh);
+
+      ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = c.primary; ctx.fillText('PHOSPHORUS (extra −)', sx + sw / 4, sy - 8);
+      ctx.fillStyle = c.success; ctx.fillText('BORON (empty + holes)', midX + sw / 4, sy - 8);
+
+      // Thin crushed border
+      ctx.strokeStyle = c.success; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(midX, sy); ctx.lineTo(midX, sy + sh); ctx.stroke();
+
+      const speed = (now * 0.00055) % 1;
+      for (let row = 0; row < 2; row++) {
+        const ry = sy + 28 + row * 34;
+        for (let k = 0; k < 5; k++) {
+          const f = (k / 5 + speed + row * 0.1) % 1;
+          drawDot(sx + 14 + f * (sw - 28), ry, '−', c.primary, 7);
+        }
+      }
+      for (let k = 0; k < 3; k++) {
+        const f = (k / 3 + speed * 0.8) % 1;
+        drawDot((sx + sw - 16) - f * (sw / 2 - 24), sy + 46, '+', c.success, 6.5);
+      }
+      drawPathDots([[sx + sw, sy + sh / 2], [558, sy + sh / 2], [558, batY], [368, batY]], speed, 3, c.primary);
+      drawPathDots([[232, batY], [42, batY], [42, sy + sh / 2], [sx, sy + sh / 2]], speed, 3, c.primary);
+
+      ctx.font = 'bold 12px sans-serif'; ctx.fillStyle = c.success; ctx.textAlign = 'center';
+      ctx.fillText('Same signs PUSH inward -> Wall crushed -> Continuous loop!', 300, sy + sh + 18);
+
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2 min-w-0">
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[var(--card-border)] text-xs">
+      <span class="font-semibold text-[var(--foreground)]">Auto-Playing Visual: NMOS = Phos (S) | Boron | Phos (D)</span>
+      <span id="nmos-badge" class="font-mono font-bold px-2 py-0.5 rounded border">Scene 1: Gate = 0V (OFF)</span>
+    </div>
+
+    <div class="w-full overflow-x-auto">
+      <canvas id="pbp" width="600" height="270" class="w-full max-w-[600px] mx-auto block rounded-lg border border-[var(--card-border)]"></canvas>
+    </div>
+
+    <div class="grid grid-cols-2 gap-1.5 text-xs font-mono text-center">
+      <div id="m-0" class="px-2 py-1 rounded border border-[var(--card-border)] bg-[var(--card)]">1. Gate = 0V -> Right Wall Blocks (OFF)</div>
+      <div id="m-1" class="px-2 py-1 rounded border border-[var(--card-border)] bg-[var(--card)]">2. Gate = +3.3V -> (−) Carpet Bypasses Wall (ON!)</div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('pbp');
+    const ctx = canvas.getContext('2d');
+
+    let c = {};
+    function readTheme() {
+      const s = getComputedStyle(document.documentElement);
+      const get = (v, fb) => s.getPropertyValue(v).trim() || fb;
+      c = {
+        bg: get('--card', '#18181b'),
+        surface: get('--background', '#09090b'),
+        fg: get('--foreground', '#f4f4f5'),
+        muted: get('--muted-foreground', '#a1a1aa'),
+        border: get('--border', '#3f3f46'),
+        primary: get('--primary', '#3b82f6'),
+        success: get('--success', '#22c55e'),
+        warning: get('--warning', '#f59e0b'),
+        error: get('--error', '#ef4444')
+      };
+    }
+    readTheme();
+    window.addEventListener('themechange', readTheme);
+
+    const SCENE_MS = 5500;
+    const LOOP_MS = SCENE_MS * 2;
+    const t0 = performance.now();
+
+    function drawDot(x, y, sign, col, r = 7.5) {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = col;
+      ctx.fill();
+      ctx.font = 'bold 12px monospace';
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.fillText(sign, x, y + 4);
+    }
+
+    function drawPathDots(pts, progress, count, col) {
+      let total = 0;
+      const lens = [];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const l = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+        lens.push(l);
+        total += l;
+      }
+      for (let k = 0; k < count; k++) {
+        let d = ((k / count + progress) % 1) * total;
+        for (let i = 0; i < lens.length; i++) {
+          if (d <= lens[i]) {
+            const f = d / lens[i];
+            drawDot(pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f, '−', col, 6.5);
+            break;
+          }
+          d -= lens[i];
+        }
+      }
+    }
+
+    let lastScene = -1;
+    function updateUI(scene) {
+      const badge = document.getElementById('nmos-badge');
+      if (scene === 0) {
+        badge.textContent = 'Scene 1: Gate = 0V -> Right Wall Stretches Wide (OFF)';
+        badge.style.color = c.error;
+        badge.style.borderColor = c.error;
+      } else {
+        badge.textContent = 'Scene 2: Gate = +3.3V -> (−) Carpet Forms -> FLOWS (ON!)';
+        badge.style.color = c.primary;
+        badge.style.borderColor = c.primary;
+      }
+      for (let i = 0; i < 2; i++) {
+        const el = document.getElementById(`m-${i}`);
+        const col = i === 0 ? c.error : c.primary;
+        if (i === scene) {
+          el.style.borderColor = col;
+          el.style.color = col;
+          el.style.fontWeight = '700';
+        } else {
+          el.style.borderColor = c.border;
+          el.style.color = c.muted;
+          el.style.fontWeight = '400';
+        }
+      }
+    }
+
+    function frame(now) {
+      const elapsed = (now - t0) % LOOP_MS;
+      const scene = elapsed < SCENE_MS ? 0 : 1;
+      const localT = (elapsed % SCENE_MS) / SCENE_MS;
+
+      if (scene !== lastScene) {
+        updateUI(scene);
+        lastScene = scene;
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = c.surface;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Silicon Wafer Box
+      const sx = 86, sy = 76, sw = 428, sh = 122;
+      const pW = 114, pH = 66;
+      const gx = sx + pW, gw = sw - 2 * pW; // middle Boron zone (200px wide)
+
+      // 1. Metal Gate (G) + Glass (SiO2) sitting over middle Boron!
+      const gateOn = scene === 1;
+      ctx.beginPath();
+      ctx.roundRect(gx + 10, 12, gw - 20, 30, 6);
+      ctx.fillStyle = gateOn ? c.warning : c.bg;
+      ctx.globalAlpha = gateOn ? 0.25 : 1;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = gateOn ? c.warning : c.border;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.font = 'bold 12px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = gateOn ? c.warning : c.muted;
+      ctx.fillText(gateOn ? 'Gate (G) = +3.3V (+ + +)' : 'Gate (G) = 0V (OFF)', 300, 31);
+
+      // Glass Insulator
+      ctx.fillStyle = c.border;
+      ctx.fillRect(gx, 44, gw, 22);
+      ctx.font = '11px sans-serif';
+      ctx.fillStyle = c.fg;
+      ctx.fillText('Glass Insulator (SiO₂)', 300, 59);
+
+      // 2. External battery wires (Left S gets (−), Right D gets (+))
+      const batY = 234;
+      const wireCol = gateOn ? c.primary : c.border;
+      ctx.strokeStyle = wireCol;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy + 32);
+      ctx.lineTo(38, sy + 32);
+      ctx.lineTo(38, batY);
+      ctx.lineTo(234, batY);
+      ctx.moveTo(366, batY);
+      ctx.lineTo(562, batY);
+      ctx.lineTo(562, sy + 32);
+      ctx.lineTo(sx + sw, sy + 32);
+      ctx.stroke();
+
+      // Battery Box
+      ctx.beginPath();
+      ctx.roundRect(234, batY - 18, 132, 36, 7);
+      ctx.fillStyle = c.bg;
+      ctx.fill();
+      ctx.strokeStyle = gateOn ? c.primary : c.error;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.font = 'bold 12px monospace';
+      ctx.fillStyle = c.fg;
+      ctx.fillText('BATTERY (S -> D)', 300, batY + 4);
+
+      drawDot(62, sy + 32, '−', c.primary, 11);
+      drawDot(538, sy + 32, '+', c.warning, 11);
+
+      // 3. Boron Base (middle + bottom)
+      ctx.beginPath();
+      ctx.roundRect(sx, sy, sw, sh, 8);
+      ctx.fillStyle = c.success;
+      ctx.globalAlpha = 0.12;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = c.border;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Left Phos (S) & Right Phos (D) pockets
+      ctx.fillStyle = c.primary;
+      ctx.globalAlpha = 0.24;
+      ctx.fillRect(sx + 2, sy + 2, pW - 2, pH);
+      ctx.fillRect(sx + sw - pW, sy + 2, pW - 2, pH);
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = c.primary;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(sx + 2, sy + 2, pW - 2, pH);
+      ctx.strokeRect(sx + sw - pW, sy + 2, pW - 2, pH);
+
+      ctx.font = 'bold 12px monospace';
+      ctx.fillStyle = c.fg;
+      ctx.textAlign = 'center';
+      ctx.fillText('Phos (S)', sx + pW / 2, sy + 20);
+      ctx.fillText('Phos (D)', sx + sw - pW / 2, sy + 20);
+
+      if (scene === 0) {
+        // SCENE 1 (OFF): Right Phos gets (+), so its (−) electrons pull right -> HUGE RIGHT WALL!
+        const widen = Math.min(1, localT * 2.2);
+        const wallW = 24 + widen * 34;
+
+        // Huge red blocking wall around the Right Phos (D) pocket!
+        ctx.fillStyle = c.error;
+        ctx.globalAlpha = 0.22;
+        ctx.fillRect(sx + sw - pW - wallW, sy + 2, wallW, pH);
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = c.error;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 3]);
+        ctx.strokeRect(sx + sw - pW - wallW, sy + 2, wallW, pH);
+        ctx.setLineDash([]);
+
+        ctx.font = 'bold 11px monospace';
+        ctx.fillStyle = c.error;
+        ctx.fillText('WALL', sx + sw - pW - wallW / 2, sy + 32);
+        ctx.fillText('BLOCKS!', sx + sw - pW - wallW / 2, sy + 48);
+
+        // Left Phos (−) electrons pushed toward middle border
+        drawDot(sx + 68, sy + 44, '−', c.primary, 7);
+        drawDot(sx + 96, sy + 44, '−', c.primary, 7);
+
+        // Right Phos (−) electrons yanked to the far right edge toward (+) battery!
+        drawDot(sx + sw - 22, sy + 44, '−', c.primary, 7);
+        drawDot(sx + sw - 42, sy + 44, '−', c.primary, 7);
+
+        // Boron (+) holes sitting near the middle-top
+        [226, 260, 294].forEach((hx) => drawDot(hx, sy + 36, '+', c.success, 7));
+
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillStyle = c.error;
+        ctx.fillText('Right Phos has (+) -> stretches Right Wall wide -> ZERO flow!', 300, sy + sh - 16);
+      } else {
+        // SCENE 2 (ON): +3.3V on Gate pushes (+) holes DOWN & pulls (−) carpet UP across top!
+        const form = Math.min(1, localT * 2.5);
+
+        // Electric pull lines from Gate through Glass
+        ctx.strokeStyle = c.warning;
+        ctx.lineWidth = 1.8;
+        ctx.globalAlpha = 0.7;
+        for (let i = 0; i < 5; i++) {
+          const ax = gx + 24 + i * 38;
+          ctx.beginPath(); ctx.moveTo(ax, 44); ctx.lineTo(ax, 84); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+
+        // Boron (+) holes pushed DOWN to bottom of wafer!
+        const holeY = sy + 38 + form * 58;
+        [225, 262, 300, 338, 375].forEach((hx) => drawDot(hx, holeY, '+', c.success, 7));
+
+        // (−) Electron Carpet across top connecting Left Phos -> Right Phos!
+        ctx.fillStyle = c.primary;
+        ctx.globalAlpha = 0.34 * form;
+        ctx.fillRect(gx, sy + 2, gw, 32);
+        ctx.globalAlpha = 1;
+
+        // Animated flowing (−) electrons streaming Left Phos -> across carpet -> Right Phos -> around battery!
+        const speed = (now * 0.0006) % 1;
+        if (form > 0.35) {
+          for (let k = 0; k < 7; k++) {
+            const f = (k / 7 + speed) % 1;
+            const ex = sx + 14 + f * (sw - 28);
+            drawDot(ex, sy + 20, '−', c.primary, 7.5);
+          }
+          drawPathDots([[sx + sw, sy + 32], [562, sy + 32], [562, batY], [372, batY]], speed, 3, c.primary);
+          drawPathDots([[228, batY], [38, batY], [38, sy + 32], [sx, sy + 32]], speed, 3, c.primary);
+        }
+
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillStyle = c.primary;
+        ctx.fillText('(+) holes pushed down -> (−) carpet bypasses wall -> FLOWING!', 300, sy + sh - 12);
+      }
+
+      // Bottom progress bar
+      ctx.fillStyle = c.border;
+      ctx.fillRect(0, canvas.height - 4, canvas.width, 4);
+      ctx.fillStyle = scene === 0 ? c.error : c.primary;
+      ctx.fillRect(0, canvas.height - 4, canvas.width * (elapsed / LOOP_MS), 4);
+
+      requestAnimationFrame(frame);
+    }
+
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

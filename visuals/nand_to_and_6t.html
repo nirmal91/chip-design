@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2.5 min-w-0">
+    <div class="pb-1.5 border-b border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+      <span class="font-semibold text-[var(--foreground)]">Why AND Needs 6 Transistors (Instead of 4!)</span>
+      <span class="font-mono text-[var(--muted-foreground)]">4-Transistor NAND + 2-Transistor NOT = 6-Transistor AND</span>
+    </div>
+
+    <div class="w-full overflow-x-auto">
+      <svg viewBox="0 0 600 225" class="w-full max-w-[600px] mx-auto block" role="img" aria-label="4-transistor NAND plus 2-transistor NOT equals 6-transistor AND">
+        <!-- LEFT BOX: 4-Transistor NAND -->
+        <rect x="10" y="8" width="320" height="208" rx="10" fill="var(--card)" stroke="var(--warning)" stroke-width="2"/>
+        <text x="170" y="28" text-anchor="middle" fill="var(--warning)" font-size="12" font-family="monospace" font-weight="700">Stage 1: 4 Transistors -> Makes NAND!</text>
+
+        <!-- 3.3V top bar inside NAND -->
+        <line x1="80" y1="42" x2="220" y2="42" stroke="var(--success)" stroke-width="3"/>
+        <text x="150" y="39" text-anchor="middle" fill="var(--success)" font-size="11" font-family="monospace" font-weight="700">3.3V (Top)</text>
+
+        <!-- 2 PMOS in PARALLEL (side-by-side) -->
+        <line x1="104" y1="42" x2="104" y2="104" stroke="var(--success)" stroke-width="2.5"/>
+        <line x1="196" y1="42" x2="196" y2="104" stroke="var(--success)" stroke-width="2.5"/>
+        <rect x="70" y="54" width="68" height="34" rx="6" fill="var(--background)" stroke="var(--success)" stroke-width="1.8"/>
+        <text x="104" y="70" text-anchor="middle" fill="var(--success)" font-size="11" font-family="monospace" font-weight="700">PMOS A</text>
+        <text x="104" y="83" text-anchor="middle" fill="var(--muted-foreground)" font-size="10">ON if A=0</text>
+
+        <rect x="162" y="54" width="68" height="34" rx="6" fill="var(--background)" stroke="var(--success)" stroke-width="1.8"/>
+        <text x="196" y="70" text-anchor="middle" fill="var(--success)" font-size="11" font-family="monospace" font-weight="700">PMOS B</text>
+        <text x="196" y="83" text-anchor="middle" fill="var(--muted-foreground)" font-size="10">ON if B=0</text>
+
+        <!-- Merge bar -> NAND output -->
+        <line x1="104" y1="104" x2="196" y2="104" stroke="var(--foreground)" stroke-width="2.5"/>
+        <line x1="150" y1="104" x2="364" y2="104" stroke="var(--warning)" stroke-width="3"/>
+        <circle cx="150" cy="104" r="4.5" fill="var(--warning)"/>
+
+        <!-- 2 NMOS in SERIES (stacked) on bottom -->
+        <line x1="150" y1="104" x2="150" y2="196" stroke="var(--primary)" stroke-width="2.5"/>
+        <rect x="108" y="114" width="84" height="28" rx="6" fill="var(--background)" stroke="var(--primary)" stroke-width="1.8"/>
+        <text x="150" y="132" text-anchor="middle" fill="var(--primary)" font-size="11" font-family="monospace" font-weight="700">NMOS A (1)</text>
+
+        <rect x="108" y="150" width="84" height="28" rx="6" fill="var(--background)" stroke="var(--primary)" stroke-width="1.8"/>
+        <text x="150" y="168" text-anchor="middle" fill="var(--primary)" font-size="11" font-family="monospace" font-weight="700">NMOS B (1)</text>
+
+        <!-- 0V Ground bottom -->
+        <line x1="100" y1="196" x2="200" y2="196" stroke="var(--primary)" stroke-width="3"/>
+        <text x="150" y="210" text-anchor="middle" fill="var(--primary)" font-size="11" font-family="monospace" font-weight="700">0V Ground (Bottom)</text>
+
+        <!-- Callout on NAND behavior -->
+        <text x="278" y="136" text-anchor="middle" fill="var(--foreground)" font-size="11" font-family="sans-serif" font-weight="700">If A=1 & B=1:</text>
+        <text x="278" y="152" text-anchor="middle" fill="var(--primary)" font-size="11" font-family="sans-serif" font-weight="700">Bottom wins</text>
+        <text x="278" y="168" text-anchor="middle" fill="var(--warning)" font-size="12" font-family="monospace" font-weight="700">-> Out = 0!</text>
+        <text x="278" y="185" text-anchor="middle" fill="var(--muted-foreground)" font-size="10">(Opposite of AND)</text>
+
+        <!-- Plus sign between boxes -->
+        <text x="347" y="96" text-anchor="middle" fill="var(--warning)" font-size="18" font-family="monospace" font-weight="700">+</text>
+
+        <!-- RIGHT BOX: 2-Transistor NOT Inverter -->
+        <rect x="364" y="8" width="226" height="208" rx="10" fill="var(--card)" stroke="var(--success)" stroke-width="2"/>
+        <text x="477" y="28" text-anchor="middle" fill="var(--success)" font-size="12" font-family="monospace" font-weight="700">Stage 2: + 2T Inverter (NOT)</text>
+
+        <!-- 3.3V top -->
+        <line x1="416" y1="44" x2="496" y2="44" stroke="var(--success)" stroke-width="3"/>
+        <text x="456" y="40" text-anchor="middle" fill="var(--success)" font-size="11" font-family="monospace" font-weight="700">3.3V</text>
+
+        <!-- Spine of Inverter -->
+        <line x1="456" y1="44" x2="456" y2="196" stroke="var(--foreground)" stroke-width="2.5"/>
+
+        <!-- PMOS -->
+        <rect x="416" y="58" width="80" height="32" rx="6" fill="var(--background)" stroke="var(--success)" stroke-width="1.8"/>
+        <text x="456" y="78" text-anchor="middle" fill="var(--success)" font-size="11" font-family="monospace" font-weight="700">PMOS (#5)</text>
+
+        <!-- NMOS -->
+        <rect x="416" y="132" width="80" height="32" rx="6" fill="var(--background)" stroke="var(--primary)" stroke-width="1.8"/>
+        <text x="456" y="152" text-anchor="middle" fill="var(--primary)" font-size="11" font-family="monospace" font-weight="700">NMOS (#6)</text>
+
+        <!-- 0V Ground bottom -->
+        <line x1="416" y1="196" x2="496" y2="196" stroke="var(--primary)" stroke-width="3"/>
+        <text x="456" y="210" text-anchor="middle" fill="var(--primary)" font-size="11" font-family="monospace" font-weight="700">0V Ground</text>
+
+        <!-- Input wire feeding both gates -->
+        <line x1="364" y1="104" x2="392" y2="104" stroke="var(--warning)" stroke-width="2.5"/>
+        <line x1="392" y1="74" x2="392" y2="148" stroke="var(--warning)" stroke-width="2.5"/>
+        <line x1="392" y1="74" x2="416" y2="74" stroke="var(--warning)" stroke-width="2.5"/>
+        <line x1="392" y1="148" x2="416" y2="148" stroke="var(--warning)" stroke-width="2.5"/>
+
+        <!-- Final AND Output -->
+        <circle cx="456" cy="110" r="4.5" fill="var(--success)"/>
+        <line x1="456" y1="110" x2="516" y2="110" stroke="var(--success)" stroke-width="3"/>
+        <rect x="516" y="88" width="66" height="44" rx="7" fill="var(--success)" fill-opacity="0.2" stroke="var(--success)" stroke-width="2"/>
+        <text x="549" y="106" text-anchor="middle" fill="var(--success)" font-size="12" font-family="monospace" font-weight="700">AND</text>
+        <text x="549" y="123" text-anchor="middle" fill="var(--foreground)" font-size="11" font-family="monospace">0 -> 1!</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-1.5 space-y-1.5 min-w-0">
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-[var(--card-border)] text-xs">
+      <span class="font-semibold text-[var(--foreground)]">4. AND Gate — 6 Transistors (4T NAND + 2T NOT Inverter)</span>
+      <span id="lbl" class="font-mono font-bold text-[var(--primary)]">A=0, B=0 -> NAND=1 -> AND=0</span>
+    </div>
+    <div class="w-full overflow-x-auto">
+      <canvas id="cv" width="600" height="235" class="w-full max-w-[600px] mx-auto block rounded-lg border border-[var(--card-border)]"></canvas>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById('cv');
+    const ctx = canvas.getContext('2d');
+    let c = {};
+    function readTheme() {
+      const s = getComputedStyle(document.documentElement);
+      const get = (v, fb) => s.getPropertyValue(v).trim() || fb;
+      c = { bg: get('--card', '#18181b'), surface: get('--background', '#09090b'), fg: get('--foreground', '#f4f4f5'), muted: get('--muted-foreground', '#a1a1aa'), border: get('--border', '#3f3f46'), primary: get('--primary', '#3b82f6'), success: get('--success', '#22c55e'), warning: get('--warning', '#f59e0b') };
+    }
+    readTheme(); window.addEventListener('themechange', readTheme);
+
+    function drawSw(x, y, label, isPMOS, isOn) {
+      const col = isOn ? (isPMOS ? c.success : c.primary) : c.border;
+      ctx.beginPath(); ctx.roundRect(x - 32, y - 14, 64, 28, 5);
+      ctx.fillStyle = isOn ? col : c.bg; ctx.globalAlpha = isOn ? 0.22 : 1; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = col; ctx.lineWidth = isOn ? 2 : 1.4; ctx.stroke();
+      ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = isOn ? col : c.muted;
+      ctx.fillText(label, x, y - 1);
+      ctx.font = '10px sans-serif';
+      ctx.fillText(isOn ? 'ON' : 'OFF', x, y + 10);
+    }
+
+    const combos = [[0,0],[0,1],[1,0],[1,1]];
+    const t0 = performance.now();
+    let lastIdx = -1;
+
+    function frame(now) {
+      const idx = Math.floor(((now - t0) / 2400) % 4);
+      const [a, b] = combos[idx];
+      const mid = (a & b) ? 0 : 1;
+      const out = mid ^ 1;
+      const midCol = mid ? c.success : c.primary;
+      const outCol = out ? c.success : c.primary;
+
+      if (idx !== lastIdx) {
+        const el = document.getElementById('lbl');
+        el.textContent = `A=${a}, B=${b} -> NAND=${mid} -> AND=${out}`;
+        el.style.color = outCol;
+        lastIdx = idx;
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = c.surface; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Stage 1 box: 4T NAND
+      ctx.beginPath(); ctx.roundRect(8, 10, 212, 215, 8);
+      ctx.fillStyle = c.bg; ctx.fill(); ctx.strokeStyle = c.border; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = c.warning;
+      ctx.fillText(`Stage 1: 4T NAND (A=${a}, B=${b})`, 114, 26);
+
+      const xL = 72, xR = 156, cx1 = 114;
+      ctx.strokeStyle = c.success; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(46, 36); ctx.lineTo(182, 36); ctx.stroke();
+      ctx.strokeStyle = c.primary; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(64, 212); ctx.lineTo(164, 212); ctx.stroke();
+
+      const pA = a === 0, pB = b === 0, nA = a === 1, nB = b === 1;
+      ctx.strokeStyle = pA ? c.success : c.border; ctx.lineWidth = pA ? 3 : 1.5;
+      ctx.beginPath(); ctx.moveTo(xL, 36); ctx.lineTo(xL, 102); ctx.stroke();
+      ctx.strokeStyle = pB ? c.success : c.border; ctx.lineWidth = pB ? 3 : 1.5;
+      ctx.beginPath(); ctx.moveTo(xR, 36); ctx.lineTo(xR, 102); ctx.stroke();
+      ctx.strokeStyle = mid ? c.success : c.border; ctx.lineWidth = mid ? 3 : 1.5;
+      ctx.beginPath(); ctx.moveTo(xL, 102); ctx.lineTo(xR, 102); ctx.stroke();
+
+      ctx.strokeStyle = (nA && nB) ? c.primary : c.border; ctx.lineWidth = (nA && nB) ? 3 : 1.5;
+      ctx.beginPath(); ctx.moveTo(cx1, 102); ctx.lineTo(cx1, 212); ctx.stroke();
+
+      drawSw(xL, 68, 'P1(A)', true, pA);
+      drawSw(xR, 68, 'P2(B)', true, pB);
+      drawSw(cx1, 136, 'N3(A)', false, nA);
+      drawSw(cx1, 180, 'N4(B)', false, nB);
+
+      // Middle wire carrying NAND output -> Stage 2 Inverter
+      ctx.strokeStyle = midCol; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(cx1, 102); ctx.lineTo(298, 102); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx1, 102, 4.5, 0, Math.PI * 2); ctx.fillStyle = midCol; ctx.fill();
+      ctx.font = 'bold 11px monospace'; ctx.fillStyle = midCol;
+      ctx.fillText(`NAND=${mid}`, 254, 94);
+
+      // Stage 2 box: 2T NOT Inverter
+      ctx.beginPath(); ctx.roundRect(284, 10, 146, 215, 8);
+      ctx.fillStyle = c.bg; ctx.fill(); ctx.strokeStyle = outCol; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.font = 'bold 11px monospace'; ctx.fillStyle = outCol;
+      ctx.fillText('Stage 2: +2T NOT', 357, 26);
+
+      const cx2 = 344;
+      ctx.strokeStyle = c.success; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(308, 36); ctx.lineTo(380, 36); ctx.stroke();
+      ctx.strokeStyle = c.primary; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(308, 212); ctx.lineTo(380, 212); ctx.stroke();
+
+      ctx.strokeStyle = out ? c.success : c.border; ctx.lineWidth = out ? 3 : 1.5;
+      ctx.beginPath(); ctx.moveTo(cx2, 36); ctx.lineTo(cx2, 120); ctx.stroke();
+      ctx.strokeStyle = !out ? c.primary : c.border; ctx.lineWidth = !out ? 3 : 1.5;
+      ctx.beginPath(); ctx.moveTo(cx2, 120); ctx.lineTo(cx2, 212); ctx.stroke();
+
+      drawSw(cx2, 74, 'P5', true, mid === 0);
+      drawSw(cx2, 166, 'N6', false, mid === 1);
+
+      // Final AND output tag
+      ctx.strokeStyle = outCol; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(cx2, 120); ctx.lineTo(426, 120); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx2, 120, 4.5, 0, Math.PI * 2); ctx.fillStyle = outCol; ctx.fill();
+      ctx.font = 'bold 12px monospace'; ctx.fillStyle = outCol;
+      ctx.fillText(`AND=${out}`, 398, 112);
+
+      // Right Truth Table
+      const tx = 442, ty = 22, tw = 150;
+      ctx.beginPath(); ctx.roundRect(tx, ty, tw, 188, 8);
+      ctx.fillStyle = c.bg; ctx.fill(); ctx.strokeStyle = c.border; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.font = 'bold 12px monospace'; ctx.fillStyle = c.fg;
+      ctx.fillText('AND (6T) Table', tx + tw / 2, ty + 22);
+      ctx.font = '11px monospace'; ctx.fillStyle = c.muted;
+      ctx.fillText('A B | NAND | AND', tx + tw / 2, ty + 42);
+
+      combos.forEach(([ra, rb], i) => {
+        const rm = (ra & rb) ? 0 : 1;
+        const ro = rm ^ 1;
+        const ry = ty + 64 + i * 28;
+        const active = i === idx;
+        if (active) {
+          ctx.beginPath(); ctx.roundRect(tx + 8, ry - 14, tw - 16, 22, 4);
+          ctx.fillStyle = outCol; ctx.globalAlpha = 0.24; ctx.fill(); ctx.globalAlpha = 1;
+        }
+        ctx.font = active ? 'bold 12px monospace' : '11px monospace';
+        ctx.fillStyle = active ? outCol : c.muted;
+        ctx.fillText(`${ra} ${rb} |  ${rm}   |  ${ro}`, tx + tw / 2, ry + 1);
+      });
+
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

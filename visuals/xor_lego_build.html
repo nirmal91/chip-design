@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-1.5 space-y-2 min-w-0">
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-[var(--card-border)] text-xs">
+      <span class="font-semibold text-[var(--foreground)]">Step 2: Click Any Row to See Which of the 4 Lanes Wins (No Rush!)</span>
+      <div class="flex flex-wrap gap-1">
+        <button data-a="0" data-b="0" class="row-btn px-2 py-0.5 rounded border font-mono text-xs cursor-pointer">A=0, B=0</button>
+        <button data-a="0" data-b="1" class="row-btn px-2 py-0.5 rounded border font-mono text-xs cursor-pointer">A=0, B=1</button>
+        <button data-a="1" data-b="0" class="row-btn px-2 py-0.5 rounded border font-mono text-xs cursor-pointer">A=1, B=0</button>
+        <button data-a="1" data-b="1" class="row-btn px-2 py-0.5 rounded border font-mono text-xs cursor-pointer">A=1, B=1</button>
+      </div>
+    </div>
+    <div class="w-full overflow-x-auto">
+      <canvas id="cv" width="600" height="310" class="w-full max-w-[600px] mx-auto block rounded-lg border border-[var(--card-border)]"></canvas>
+    </div>
+  </div>
+  <script>
+    let A = 0, B = 0;
+    const btns = [...document.querySelectorAll('.row-btn')];
+    function syncBtns() {
+      btns.forEach(b => {
+        const active = +b.dataset.a === A && +b.dataset.b === B;
+        b.style.background = active ? 'var(--primary)' : 'var(--card)';
+        b.style.color = active ? 'var(--primary-foreground, #fff)' : 'var(--foreground)';
+        b.style.borderColor = active ? 'var(--primary)' : 'var(--border)';
+        b.style.fontWeight = active ? '700' : '400';
+      });
+    }
+    btns.forEach(b => b.addEventListener('click', () => { A = +b.dataset.a; B = +b.dataset.b; syncBtns(); }));
+    syncBtns();
+
+    const canvas = document.getElementById('cv');
+    const ctx = canvas.getContext('2d');
+    let c = {};
+    function readTheme() {
+      const s = getComputedStyle(document.documentElement);
+      const get = (v, fb) => s.getPropertyValue(v).trim() || fb;
+      c = { bg: get('--card', '#18181b'), surface: get('--background', '#09090b'), fg: get('--foreground', '#f4f4f5'), muted: get('--muted-foreground', '#a1a1aa'), border: get('--border', '#3f3f46'), primary: get('--primary', '#3b82f6'), success: get('--success', '#22c55e'), warning: get('--warning', '#f59e0b') };
+    }
+    readTheme(); window.addEventListener('themechange', readTheme);
+
+    function drawSw(x, y, label, isPMOS, isOn) {
+      const col = isOn ? (isPMOS ? c.success : c.primary) : c.border;
+      ctx.beginPath(); ctx.roundRect(x - 46, y - 13, 92, 26, 5);
+      ctx.fillStyle = isOn ? col : c.bg; ctx.globalAlpha = isOn ? 0.24 : 1; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = col; ctx.lineWidth = isOn ? 2 : 1.3; ctx.stroke();
+      ctx.font = 'bold 10.5px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = isOn ? col : c.muted;
+      ctx.fillText(label, x, y - 1);
+      ctx.font = 'bold 8.5px sans-serif';
+      ctx.fillText(isOn ? 'FLOWING' : 'BLOCKED', x, y + 10);
+    }
+
+    function drawLaneBox(x, y, w, h, title, sub, active, col) {
+      ctx.beginPath(); ctx.roundRect(x, y, w, h, 8);
+      ctx.fillStyle = active ? col : c.bg; ctx.globalAlpha = active ? 0.08 : 0.7; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = active ? col : c.border; ctx.lineWidth = active ? 2 : 1.2;
+      if (!active) ctx.setLineDash([4, 3]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = 'bold 10.5px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = active ? col : c.muted;
+      ctx.fillText(title, x + w / 2, y + 15);
+      ctx.font = '10px monospace'; ctx.fillStyle = active ? c.fg : c.muted;
+      ctx.fillText(sub, x + w / 2, y + 28);
+    }
+
+    function drawDot(x, y, col) {
+      ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = col; ctx.fill();
+    }
+
+    let phase = 0, last = performance.now();
+    function frame(now) {
+      phase = (phase + (now - last) * 0.00042) % 1;
+      last = now;
+
+      const NA = A ^ 1, NB = B ^ 1, OUT = A ^ B;
+      const outCol = OUT ? c.success : c.primary;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = c.surface; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Top rail & Bottom rail
+      ctx.strokeStyle = c.success; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(40, 22); ctx.lineTo(430, 22); ctx.stroke();
+      ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = c.success;
+      ctx.fillText('3.3V POWER — TOP PMOS: "Pour 1 if DIFFERENT" (2 Parallel Lanes)', 235, 14);
+
+      ctx.strokeStyle = c.primary; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(40, 290); ctx.lineTo(430, 290); ctx.stroke();
+      ctx.fillStyle = c.primary;
+      ctx.fillText('0V GROUND — BOTTOM NMOS: "Drain 0 if SAME" (2 Parallel Lanes)', 235, 304);
+
+      const xL = 135, xR = 335, midY = 156;
+      const tL = (A === 0 && NB === 0); // 0,1
+      const tR = (NA === 0 && B === 0); // 1,0
+      const bL = (NA === 1 && NB === 1); // 0,0
+      const bR = (A === 1 && B === 1); // 1,1
+
+      // 4 Labeled Lane Boxes!
+      drawLaneBox(50, 32, 170, 108, 'Top Lane 1 (Series = AND)', 'Job: A=0 AND B=1', tL, c.success);
+      drawLaneBox(250, 32, 170, 108, 'Top Lane 2 (Series = AND)', 'Job: A=1 AND B=0', tR, c.success);
+      drawLaneBox(50, 172, 170, 108, 'Bot Lane 1 (Series = AND)', 'Job: A=0 AND B=0', bL, c.primary);
+      drawLaneBox(250, 172, 170, 108, 'Bot Lane 2 (Series = AND)', 'Job: A=1 AND B=1', bR, c.primary);
+
+      // Vertical lane wires
+      ctx.strokeStyle = tL ? c.success : c.border; ctx.lineWidth = tL ? 3.2 : 1.6;
+      ctx.beginPath(); ctx.moveTo(xL, 22); ctx.lineTo(xL, midY); ctx.stroke();
+      ctx.strokeStyle = tR ? c.success : c.border; ctx.lineWidth = tR ? 3.2 : 1.6;
+      ctx.beginPath(); ctx.moveTo(xR, 22); ctx.lineTo(xR, midY); ctx.stroke();
+
+      ctx.strokeStyle = bL ? c.primary : c.border; ctx.lineWidth = bL ? 3.2 : 1.6;
+      ctx.beginPath(); ctx.moveTo(xL, midY); ctx.lineTo(xL, 290); ctx.stroke();
+      ctx.strokeStyle = bR ? c.primary : c.border; ctx.lineWidth = bR ? 3.2 : 1.6;
+      ctx.beginPath(); ctx.moveTo(xR, midY); ctx.lineTo(xR, 290); ctx.stroke();
+
+      // Shared Output wire
+      ctx.strokeStyle = outCol; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(xL, midY); ctx.lineTo(465, midY); ctx.stroke();
+
+      // Flowing dots along ONLY the winning lane!
+      for (let k = 0; k < 2; k++) {
+        const f = (phase + k * 0.5) % 1;
+        if (tL) {
+          const d = f * 464;
+          drawDot(d < 134 ? xL : xL + (d - 134), d < 134 ? 22 + d : midY, c.success);
+        } else if (tR) {
+          const d = f * 264;
+          drawDot(d < 134 ? xR : xR + (d - 134), d < 134 ? 22 + d : midY, c.success);
+        } else if (bL) {
+          const d = f * 464;
+          drawDot(d < 330 ? 465 - d : xL, d < 330 ? midY : midY + (d - 330), c.primary);
+        } else if (bR) {
+          const d = f * 264;
+          drawDot(d < 130 ? 465 - d : xR, d < 130 ? midY : midY + (d - 130), c.primary);
+        }
+      }
+
+      // Draw all 8 switches inside their labeled lanes
+      drawSw(xL, 80, `P(A=${A})`, true, A === 0);
+      drawSw(xL, 118, `P(!B=${NB})`, true, NB === 0);
+      drawSw(xR, 80, `P(!A=${NA})`, true, NA === 0);
+      drawSw(xR, 118, `P(B=${B})`, true, B === 0);
+
+      drawSw(xL, 222, `N(!A=${NA})`, false, NA === 1);
+      drawSw(xL, 260, `N(!B=${NB})`, false, NB === 1);
+      drawSw(xR, 222, `N(A=${A})`, false, A === 1);
+      drawSw(xR, 260, `N(B=${B})`, false, B === 1);
+
+      // OR badges between parallel lanes
+      ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = c.warning;
+      ctx.fillText('OR', 235, 98);
+      ctx.fillText('OR', 235, 240);
+
+      // Right Output + Inverter summary card
+      const rx = 465, ry = 32, rw = 125;
+      ctx.beginPath(); ctx.roundRect(rx, ry, rw, 248, 8);
+      ctx.fillStyle = c.bg; ctx.fill(); ctx.strokeStyle = outCol; ctx.lineWidth = 1.8; ctx.stroke();
+
+      ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = c.warning;
+      ctx.fillText('Inputs & Flips', rx + rw / 2, ry + 20);
+      ctx.font = 'bold 11.5px monospace'; ctx.fillStyle = c.fg;
+      ctx.fillText(`A=${A}  ->  !A=${NA}`, rx + rw / 2, ry + 42);
+      ctx.fillText(`B=${B}  ->  !B=${NB}`, rx + rw / 2, ry + 62);
+
+      ctx.strokeStyle = c.border; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(rx + 10, ry + 78); ctx.lineTo(rx + rw - 10, ry + 78); ctx.stroke();
+
+      // Big Output badge
+      ctx.beginPath(); ctx.roundRect(rx + 14, ry + 96, rw - 28, 48, 7);
+      ctx.fillStyle = outCol; ctx.globalAlpha = 0.2; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = outCol; ctx.lineWidth = 2; ctx.stroke();
+      ctx.font = 'bold 14px monospace'; ctx.fillStyle = outCol;
+      ctx.fillText(`XOR = ${OUT}`, rx + rw / 2, ry + 118);
+      ctx.font = '11px monospace';
+      ctx.fillText(OUT ? '(3.3V)' : '(0V)', rx + rw / 2, ry + 135);
+
+      ctx.font = 'bold 10.5px sans-serif'; ctx.fillStyle = outCol;
+      const winText = tL ? 'Top Lane 1' : tR ? 'Top Lane 2' : bL ? 'Bot Lane 1' : 'Bot Lane 2';
+      ctx.fillText('Winner:', rx + rw / 2, ry + 170);
+      ctx.fillText(winText, rx + rw / 2, ry + 186);
+
+      ctx.font = '10.5px sans-serif'; ctx.fillStyle = c.muted;
+      ctx.fillText('Other 3 lanes', rx + rw / 2, ry + 214);
+      ctx.fillText('are all BLOCKED!', rx + rw / 2, ry + 230);
+
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

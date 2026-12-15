@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-1.5 space-y-1.5 min-w-0">
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-[var(--card-border)] text-xs">
+      <span class="font-semibold text-[var(--foreground)]">1. NOT Gate (Inverter) — 2 Transistors (1 PMOS + 1 NMOS)</span>
+      <span id="lbl" class="font-mono font-bold text-[var(--success)]">A=0 -> Out=1</span>
+    </div>
+    <div class="w-full overflow-x-auto">
+      <canvas id="cv" width="600" height="205" class="w-full max-w-[600px] mx-auto block rounded-lg border border-[var(--card-border)]"></canvas>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById('cv');
+    const ctx = canvas.getContext('2d');
+    let c = {};
+    function readTheme() {
+      const s = getComputedStyle(document.documentElement);
+      const get = (v, fb) => s.getPropertyValue(v).trim() || fb;
+      c = { bg: get('--card', '#18181b'), surface: get('--background', '#09090b'), fg: get('--foreground', '#f4f4f5'), muted: get('--muted-foreground', '#a1a1aa'), border: get('--border', '#3f3f46'), primary: get('--primary', '#3b82f6'), success: get('--success', '#22c55e'), warning: get('--warning', '#f59e0b') };
+    }
+    readTheme(); window.addEventListener('themechange', readTheme);
+
+    function drawSwitch(x, y, label, isPMOS, isOn) {
+      const col = isOn ? (isPMOS ? c.success : c.primary) : c.border;
+      ctx.beginPath(); ctx.roundRect(x - 42, y - 16, 84, 32, 6);
+      ctx.fillStyle = isOn ? col : c.bg; ctx.globalAlpha = isOn ? 0.2 : 1; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = col; ctx.lineWidth = isOn ? 2.2 : 1.5; ctx.stroke();
+      ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = isOn ? col : c.muted;
+      ctx.fillText(label, x, y - 2);
+      ctx.font = '10px sans-serif';
+      ctx.fillText(isOn ? 'FLOWING' : 'BLOCKED', x, y + 11);
+    }
+
+    const t0 = performance.now();
+    let lastA = -1;
+    function frame(now) {
+      const a = Math.floor(((now - t0) / 2800) % 2);
+      const out = a ^ 1;
+      if (a !== lastA) {
+        const el = document.getElementById('lbl');
+        el.textContent = `A = ${a}  ->  Out = ${out}`;
+        el.style.color = out ? c.success : c.primary;
+        lastA = a;
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = c.surface; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const cx = 195;
+      // 3.3V top & 0V bottom rails
+      ctx.strokeStyle = c.success; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(cx - 50, 22); ctx.lineTo(cx + 50, 22); ctx.stroke();
+      ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = c.success;
+      ctx.fillText('3.3V Power (Top)', cx, 15);
+
+      ctx.strokeStyle = c.primary; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(cx - 50, 184); ctx.lineTo(cx + 50, 184); ctx.stroke();
+      ctx.fillStyle = c.primary; ctx.fillText('0V Ground (Bottom)', cx, 198);
+
+      // Vertical spine
+      ctx.strokeStyle = out ? c.success : c.border; ctx.lineWidth = out ? 3.5 : 2;
+      ctx.beginPath(); ctx.moveTo(cx, 22); ctx.lineTo(cx, 102); ctx.stroke();
+      ctx.strokeStyle = !out ? c.primary : c.border; ctx.lineWidth = !out ? 3.5 : 2;
+      ctx.beginPath(); ctx.moveTo(cx, 102); ctx.lineTo(cx, 184); ctx.stroke();
+
+      // Input A box on left
+      ctx.beginPath(); ctx.roundRect(18, 84, 72, 36, 7);
+      ctx.fillStyle = c.bg; ctx.fill(); ctx.strokeStyle = c.warning; ctx.lineWidth = 2; ctx.stroke();
+      ctx.font = 'bold 13px monospace'; ctx.fillStyle = c.warning;
+      ctx.fillText(`A = ${a}`, 54, 107);
+      ctx.strokeStyle = c.warning; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(90, 102); ctx.lineTo(120, 102);
+      ctx.moveTo(120, 62); ctx.lineTo(120, 144);
+      ctx.moveTo(120, 62); ctx.lineTo(cx - 42, 62);
+      ctx.moveTo(120, 144); ctx.lineTo(cx - 42, 144);
+      ctx.stroke();
+
+      // Output wire to middle-right
+      const outCol = out ? c.success : c.primary;
+      ctx.strokeStyle = outCol; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(cx, 102); ctx.lineTo(310, 102); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, 102, 5, 0, Math.PI * 2); ctx.fillStyle = outCol; ctx.fill();
+
+      ctx.beginPath(); ctx.roundRect(310, 82, 86, 40, 7);
+      ctx.fillStyle = outCol; ctx.globalAlpha = 0.2; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = outCol; ctx.lineWidth = 2; ctx.stroke();
+      ctx.font = 'bold 13px monospace'; ctx.fillStyle = outCol;
+      ctx.fillText(`Out = ${out}`, 353, 106);
+
+      // Animated flowing dot!
+      const f = ((now * 0.0011) % 1);
+      ctx.beginPath();
+      if (out === 1) {
+        // Flows 3.3V -> PMOS -> Out
+        const dist = f * 195;
+        const px = dist < 80 ? cx : cx + (dist - 80);
+        const py = dist < 80 ? 22 + dist : 102;
+        ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fillStyle = c.success; ctx.fill();
+      } else {
+        // Drains Out -> NMOS -> 0V
+        const dist = f * 195;
+        const px = dist < 115 ? 310 - dist : cx;
+        const py = dist < 115 ? 102 : 102 + (dist - 115);
+        ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fillStyle = c.primary; ctx.fill();
+      }
+
+      // Draw 2 transistors
+      drawSwitch(cx, 62, 'PMOS #1', true, a === 0);
+      drawSwitch(cx, 144, 'NMOS #2', false, a === 1);
+
+      // Right Truth Table
+      const tx = 432, ty = 42, tw = 152;
+      ctx.beginPath(); ctx.roundRect(tx, ty, tw, 120, 8);
+      ctx.fillStyle = c.bg; ctx.fill(); ctx.strokeStyle = c.border; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.font = 'bold 12px monospace'; ctx.fillStyle = c.fg;
+      ctx.fillText('NOT Truth Table', tx + tw / 2, ty + 20);
+      ctx.font = '11px monospace'; ctx.fillStyle = c.muted;
+      ctx.fillText('A   |  Out', tx + tw / 2, ty + 40);
+
+      [[0, 1], [1, 0]].forEach(([ra, ro], i) => {
+        const ry = ty + 54 + i * 28;
+        const active = ra === a;
+        if (active) {
+          ctx.beginPath(); ctx.roundRect(tx + 12, ry - 12, tw - 24, 22, 4);
+          ctx.fillStyle = outCol; ctx.globalAlpha = 0.25; ctx.fill(); ctx.globalAlpha = 1;
+        }
+        ctx.font = active ? 'bold 12px monospace' : '12px monospace';
+        ctx.fillStyle = active ? outCol : c.muted;
+        ctx.fillText(`${ra}   |   ${ro}`, tx + tw / 2, ry + 3);
+      });
+
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2.5 min-w-0">
+    <div class="pb-1.5 border-b border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+      <span class="font-semibold text-[var(--foreground)]">Why 3 Pieces (N | P | N) Instead of 2 (N | P)?</span>
+      <span class="font-mono text-[var(--muted-foreground)]">1 one-way door vs. 2 opposite doors</span>
+    </div>
+
+    <!-- Row 1: Single N | P (only blocks 1 way) -->
+    <div class="rounded-lg border border-[var(--card-border)] bg-[var(--card)] p-2.5 space-y-1.5">
+      <div class="flex items-center justify-between text-xs font-mono">
+        <span class="font-bold text-[var(--foreground)]">A. Just 2 pieces (N | P) = One-Way Door (Diode)</span>
+        <span class="text-[var(--warning)] font-semibold">Blocks ONLY 1 way</span>
+      </div>
+      <svg viewBox="0 0 560 54" class="w-full max-w-[560px] mx-auto block">
+        <!-- Left half: blocked direction -->
+        <rect x="10" y="8" width="90" height="36" rx="4" fill="var(--primary)" fill-opacity="0.25" stroke="var(--primary)" stroke-width="1.5"/>
+        <text x="55" y="30" text-anchor="middle" fill="var(--foreground)" font-size="12" font-family="monospace" font-weight="700">N (−)</text>
+        <rect x="100" y="8" width="90" height="36" rx="4" fill="var(--success)" fill-opacity="0.25" stroke="var(--success)" stroke-width="1.5"/>
+        <text x="145" y="30" text-anchor="middle" fill="var(--foreground)" font-size="12" font-family="monospace" font-weight="700">P (+)</text>
+        <!-- One-way arrow pointing Left (P -> N flows, N -> P blocked) -->
+        <polygon points="108,16 92,26 108,36" fill="var(--warning)"/>
+        <text x="202" y="24" text-anchor="start" fill="var(--success)" font-size="12" font-family="sans-serif" font-weight="700">← P to N: FLOWS</text>
+        <text x="202" y="40" text-anchor="start" fill="var(--error)" font-size="12" font-family="sans-serif" font-weight="700">→ N to P: BLOCKED</text>
+      </svg>
+    </div>
+
+    <!-- Row 2: N | P | N (blocks BOTH ways!) -->
+    <div class="rounded-lg border border-[var(--error)] bg-[var(--card)] p-2.5 space-y-1.5">
+      <div class="flex items-center justify-between text-xs font-mono">
+        <span class="font-bold text-[var(--foreground)]">B. 3 pieces (N | P | N) = Two Opposite Doors Back-to-Back</span>
+        <span class="text-[var(--error)] font-bold">Blocks BOTH ways! (OFF)</span>
+      </div>
+      <svg viewBox="0 0 560 76" class="w-full max-w-[560px] mx-auto block">
+        <!-- Left N (S) -->
+        <rect x="10" y="10" width="110" height="38" rx="4" fill="var(--primary)" fill-opacity="0.25" stroke="var(--primary)" stroke-width="1.5"/>
+        <text x="65" y="33" text-anchor="middle" fill="var(--foreground)" font-size="12" font-family="monospace" font-weight="700">N (Left: S)</text>
+
+        <!-- Middle P -->
+        <rect x="120" y="10" width="120" height="38" rx="4" fill="var(--success)" fill-opacity="0.25" stroke="var(--success)" stroke-width="1.5"/>
+        <text x="180" y="33" text-anchor="middle" fill="var(--foreground)" font-size="12" font-family="monospace" font-weight="700">P (Middle)</text>
+
+        <!-- Right N (D) -->
+        <rect x="240" y="10" width="110" height="38" rx="4" fill="var(--primary)" fill-opacity="0.25" stroke="var(--primary)" stroke-width="1.5"/>
+        <text x="295" y="33" text-anchor="middle" fill="var(--foreground)" font-size="12" font-family="monospace" font-weight="700">N (Right: D)</text>
+
+        <!-- Wall 1: allows P->Left, blocks Left->P -->
+        <polygon points="128,19 112,29 128,39" fill="var(--error)"/>
+        <!-- Wall 2: allows P->Right, blocks Right->P -->
+        <polygon points="232,19 248,29 232,39" fill="var(--error)"/>
+
+        <!-- Explanations on right -->
+        <text x="364" y="25" text-anchor="start" fill="var(--error)" font-size="12" font-family="sans-serif" font-weight="700">Try S → D: Left door BLOCKS!</text>
+        <text x="364" y="43" text-anchor="start" fill="var(--error)" font-size="12" font-family="sans-serif" font-weight="700">Try D → S: Right door BLOCKS!</text>
+        <text x="180" y="67" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">No matter how you hook up a battery, one door ALWAYS blocks it -> 100% OFF.</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

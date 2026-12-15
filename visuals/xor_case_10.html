@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-1.5 space-y-1.5 min-w-0">
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-[var(--card-border)] text-xs">
+      <span class="font-semibold text-[var(--foreground)]">XOR (12T) Row 3 of 4 — A=1, B=0 (Different) &rarr; <span class="text-[var(--success)] font-mono">XOR = 1 (3.3V)</span></span>
+      <button id="toggleBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:opacity-80 font-mono text-xs cursor-pointer">Pause</button>
+    </div>
+    <div class="w-full overflow-x-auto">
+      <canvas id="cv" width="600" height="245" class="w-full max-w-[600px] mx-auto block rounded-lg border border-[var(--card-border)]"></canvas>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById('cv');
+    const ctx = canvas.getContext('2d');
+    const btn = document.getElementById('toggleBtn');
+    let paused = false, phase = 0, lastTime = performance.now();
+    btn.addEventListener('click', () => { paused = !paused; btn.textContent = paused ? 'Play' : 'Pause'; lastTime = performance.now(); });
+
+    let c = {};
+    function readTheme() {
+      const s = getComputedStyle(document.documentElement);
+      const get = (v, fb) => s.getPropertyValue(v).trim() || fb;
+      c = { bg: get('--card', '#18181b'), surface: get('--background', '#09090b'), fg: get('--foreground', '#f4f4f5'), muted: get('--muted-foreground', '#a1a1aa'), border: get('--border', '#3f3f46'), primary: get('--primary', '#3b82f6'), success: get('--success', '#22c55e'), warning: get('--warning', '#f59e0b') };
+    }
+    readTheme(); window.addEventListener('themechange', readTheme);
+
+    function drawMini(x, y, label, isPMOS, isOn) {
+      const col = isOn ? (isPMOS ? c.success : c.primary) : c.border;
+      ctx.beginPath(); ctx.roundRect(x - 42, y - 13, 84, 26, 5);
+      ctx.fillStyle = isOn ? col : c.bg; ctx.globalAlpha = isOn ? 0.24 : 1; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = col; ctx.lineWidth = isOn ? 2 : 1.3; ctx.stroke();
+      ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = isOn ? col : c.muted;
+      ctx.fillText(label, x, y - 1);
+      ctx.font = 'bold 8.5px sans-serif';
+      ctx.fillText(isOn ? 'FLOWING' : 'BLOCKED', x, y + 10);
+    }
+
+    function drawDot(x, y, col) {
+      ctx.beginPath(); ctx.arc(x, y, 4.3, 0, Math.PI * 2);
+      ctx.fillStyle = col; ctx.fill();
+    }
+
+    function frame(now) {
+      if (!paused) phase = (phase + (now - lastTime) * 0.00048) % 1;
+      lastTime = now;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = c.surface; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.beginPath(); ctx.roundRect(8, 12, 118, 222, 8);
+      ctx.fillStyle = c.bg; ctx.fill(); ctx.strokeStyle = c.warning; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = c.warning;
+      ctx.fillText('Part 1: 4T', 67, 29);
+      ctx.font = '10px sans-serif'; ctx.fillStyle = c.muted;
+      ctx.fillText('(2 Inverters)', 67, 43);
+
+      ctx.beginPath(); ctx.roundRect(16, 56, 102, 66, 6);
+      ctx.fillStyle = c.surface; ctx.fill(); ctx.strokeStyle = c.border; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.font = 'bold 11px monospace'; ctx.fillStyle = c.fg;
+      ctx.fillText('A = 1', 67, 74);
+      ctx.fillStyle = c.warning; ctx.fillText('2T NOT Gate', 67, 92);
+      ctx.fillStyle = c.fg; ctx.fillText('!A = 0', 67, 111);
+
+      ctx.beginPath(); ctx.roundRect(16, 136, 102, 66, 6);
+      ctx.fillStyle = c.surface; ctx.fill(); ctx.strokeStyle = c.border; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.font = 'bold 11px monospace'; ctx.fillStyle = c.fg;
+      ctx.fillText('B = 0', 67, 154);
+      ctx.fillStyle = c.warning; ctx.fillText('2T NOT Gate', 67, 172);
+      ctx.fillStyle = c.fg; ctx.fillText('!B = 1', 67, 191);
+
+      ctx.beginPath(); ctx.roundRect(134, 12, 290, 222, 8);
+      ctx.fillStyle = c.bg; ctx.fill(); ctx.strokeStyle = c.success; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.font = 'bold 11px monospace'; ctx.fillStyle = c.success;
+      ctx.fillText('Part 2: 8T (4 PMOS Top + 4 NMOS Bot)', 279, 28);
+
+      ctx.strokeStyle = c.success; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(174, 38); ctx.lineTo(384, 38); ctx.stroke();
+      ctx.strokeStyle = c.primary; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(174, 224); ctx.lineTo(384, 224); ctx.stroke();
+
+      const cL = 218, cR = 340, midY = 126;
+
+      // Top Right branch: BOTH ON -> active!
+      ctx.strokeStyle = c.border; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(cL, 38); ctx.lineTo(cL, midY); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cL, midY); ctx.lineTo(cL, 224); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cR, midY); ctx.lineTo(cR, 224); ctx.stroke();
+      ctx.strokeStyle = c.success; ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.moveTo(cR, 38); ctx.lineTo(cR, midY); ctx.stroke();
+
+      ctx.strokeStyle = c.border; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(cL, midY); ctx.lineTo(cR, midY); ctx.stroke();
+      ctx.strokeStyle = c.success; ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.moveTo(cR, midY); ctx.lineTo(422, midY); ctx.stroke();
+      ctx.font = 'bold 12px monospace'; ctx.fillStyle = c.success;
+      ctx.fillText('XOR = 1', 280, midY - 6);
+
+      // Pouring dots: 3.3V (38) -> cR -> Out (422)
+      for (let k = 0; k < 2; k++) {
+        const f = (phase + k * 0.5) % 1;
+        const d = f * 170;
+        drawDot(d < 88 ? cR : cR + (d - 88), d < 88 ? 38 + d : midY, c.success);
+      }
+
+      drawMini(cL, 60, 'P(A=1)', true, false);
+      drawMini(cL, 94, 'P(!B=1)', true, false);
+      drawMini(cR, 60, 'P(!A=0)', true, true);
+      drawMini(cR, 94, 'P(B=0)', true, true);
+
+      drawMini(cL, 158, 'N(!A=0)', false, false);
+      drawMini(cL, 194, 'N(!B=1)', false, true);
+      drawMini(cR, 158, 'N(A=1)', false, true);
+      drawMini(cR, 194, 'N(B=0)', false, false);
+
+      const tx = 432, ty = 16, tw = 160;
+      ctx.beginPath(); ctx.roundRect(tx, ty, tw, 214, 8);
+      ctx.fillStyle = c.bg; ctx.fill(); ctx.strokeStyle = c.border; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = c.fg;
+      ctx.fillText('Why XOR = 1?', tx + 10, ty + 22);
+
+      const lines = [
+        ['Top Left:  BLOCKED', c.muted],
+        ['Top Right: FLOWING', c.success],
+        ['Bot Left:  BLOCKED', c.muted],
+        ['Bot Right: BLOCKED', c.muted],
+      ];
+      ctx.font = 'bold 10.5px monospace';
+      lines.forEach(([txt, col], i) => {
+        ctx.fillStyle = col;
+        ctx.fillText(txt, tx + 10, ty + 48 + i * 21);
+      });
+
+      ctx.strokeStyle = c.border; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(tx + 10, ty + 132); ctx.lineTo(tx + tw - 10, ty + 132); ctx.stroke();
+
+      ctx.font = '11px sans-serif'; ctx.fillStyle = c.fg;
+      ctx.fillText('Inputs differ (1 & 0).', tx + 10, ty + 152);
+      ctx.fillText('!A=0 & B=0 turn ON', tx + 10, ty + 170);
+      ctx.fillText('Top-Right PMOS ->', tx + 10, ty + 188);
+      ctx.fillText('pours 3.3V to Out!', tx + 10, ty + 205);
+
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-1.5 space-y-1.5 min-w-0">
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-[var(--card-border)] text-xs">
+      <span class="font-semibold text-[var(--foreground)]">OR (6T) Row 1 of 4 — A=0, B=0 &rarr; NOR=1 &rarr; <span class="text-[var(--primary)] font-mono">OR = 0 (0V)</span></span>
+      <button id="toggleBtn" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:opacity-80 font-mono text-xs cursor-pointer">Pause</button>
+    </div>
+    <div class="w-full overflow-x-auto">
+      <canvas id="cv" width="600" height="235" class="w-full max-w-[600px] mx-auto block rounded-lg border border-[var(--card-border)]"></canvas>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById('cv');
+    const ctx = canvas.getContext('2d');
+    const btn = document.getElementById('toggleBtn');
+    let paused = false, phase = 0, lastTime = performance.now();
+    btn.addEventListener('click', () => { paused = !paused; btn.textContent = paused ? 'Play' : 'Pause'; lastTime = performance.now(); });
+
+    let c = {};
+    function readTheme() {
+      const s = getComputedStyle(document.documentElement);
+      const get = (v, fb) => s.getPropertyValue(v).trim() || fb;
+      c = { bg: get('--card', '#18181b'), surface: get('--background', '#09090b'), fg: get('--foreground', '#f4f4f5'), muted: get('--muted-foreground', '#a1a1aa'), border: get('--border', '#3f3f46'), primary: get('--primary', '#3b82f6'), success: get('--success', '#22c55e'), warning: get('--warning', '#f59e0b') };
+    }
+    readTheme(); window.addEventListener('themechange', readTheme);
+
+    function drawSw(x, y, label, isPMOS, isOn) {
+      const col = isOn ? (isPMOS ? c.success : c.primary) : c.border;
+      ctx.beginPath(); ctx.roundRect(x - 34, y - 14, 68, 28, 5);
+      ctx.fillStyle = isOn ? col : c.bg; ctx.globalAlpha = isOn ? 0.22 : 1; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = col; ctx.lineWidth = isOn ? 2 : 1.4; ctx.stroke();
+      ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = isOn ? col : c.muted;
+      ctx.fillText(label, x, y - 1);
+      ctx.font = 'bold 9px sans-serif';
+      ctx.fillText(isOn ? 'FLOWING' : 'BLOCKED', x, y + 10);
+    }
+
+    function drawDot(x, y, col) {
+      ctx.beginPath(); ctx.arc(x, y, 4.3, 0, Math.PI * 2);
+      ctx.fillStyle = col; ctx.fill();
+    }
+
+    function frame(now) {
+      if (!paused) phase = (phase + (now - lastTime) * 0.00048) % 1;
+      lastTime = now;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = c.surface; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.beginPath(); ctx.roundRect(8, 10, 210, 215, 8);
+      ctx.fillStyle = c.bg; ctx.fill(); ctx.strokeStyle = c.border; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = c.warning;
+      ctx.fillText('Stage 1: 4T NOR (A=0, B=0)', 113, 26);
+
+      const xL = 70, xR = 156, cx1 = 113;
+      ctx.strokeStyle = c.success; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(64, 36); ctx.lineTo(162, 36); ctx.stroke();
+      ctx.strokeStyle = c.primary; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(42, 212); ctx.lineTo(184, 212); ctx.stroke();
+
+      // Top PMOS series ON; bottom NMOS parallel OFF
+      ctx.strokeStyle = c.success; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(cx1, 36); ctx.lineTo(cx1, 140); ctx.stroke();
+      ctx.strokeStyle = c.border; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(xL, 140); ctx.lineTo(xR, 140); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(xL, 140); ctx.lineTo(xL, 212); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(xR, 140); ctx.lineTo(xR, 212); ctx.stroke();
+
+      // Middle wire NOR=1
+      ctx.strokeStyle = c.success; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(cx1, 140); ctx.lineTo(294, 140); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx1, 140, 4.5, 0, Math.PI * 2); ctx.fillStyle = c.success; ctx.fill();
+      ctx.font = 'bold 11px monospace'; ctx.fillStyle = c.success;
+      ctx.fillText('NOR=1', 252, 132);
+
+      // Stage 2: +2T NOT -> N6 drains OR=0
+      ctx.beginPath(); ctx.roundRect(284, 10, 140, 215, 8);
+      ctx.fillStyle = c.bg; ctx.fill(); ctx.strokeStyle = c.primary; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.font = 'bold 11px monospace'; ctx.fillStyle = c.primary;
+      ctx.fillText('Stage 2: +2T NOT', 354, 26);
+
+      const cx2 = 342;
+      ctx.strokeStyle = c.success; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(306, 36); ctx.lineTo(378, 36); ctx.stroke();
+      ctx.strokeStyle = c.primary; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(306, 212); ctx.lineTo(378, 212); ctx.stroke();
+
+      ctx.strokeStyle = c.border; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(cx2, 36); ctx.lineTo(cx2, 120); ctx.stroke();
+      ctx.strokeStyle = c.primary; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(cx2, 120); ctx.lineTo(cx2, 212); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx2, 120); ctx.lineTo(420, 120); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx2, 120, 4.5, 0, Math.PI * 2); ctx.fillStyle = c.primary; ctx.fill();
+      ctx.font = 'bold 12px monospace'; ctx.fillStyle = c.primary;
+      ctx.fillText('OR=0', 394, 111);
+
+      for (let k = 0; k < 2; k++) {
+        const f = (phase + k * 0.5) % 1;
+        const d1 = f * 275;
+        drawDot(d1 < 104 ? cx1 : cx1 + (d1 - 104), d1 < 104 ? 36 + d1 : 140, c.success);
+        const d2 = f * 170;
+        drawDot(d2 < 78 ? 420 - d2 : cx2, d2 < 78 ? 120 : 120 + (d2 - 78), c.primary);
+      }
+
+      drawSw(cx1, 64, 'P1 (A=0)', true, true);
+      drawSw(cx1, 108, 'P2 (B=0)', true, true);
+      drawSw(xL, 176, 'N3 (A=0)', false, false);
+      drawSw(xR, 176, 'N4 (B=0)', false, false);
+      drawSw(cx2, 74, 'P5 (1)', true, false);
+      drawSw(cx2, 166, 'N6 (1)', false, true);
+
+      const tx = 434, ty = 14, tw = 158;
+      ctx.beginPath(); ctx.roundRect(tx, ty, tw, 206, 8);
+      ctx.fillStyle = c.bg; ctx.fill(); ctx.strokeStyle = c.border; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = c.fg;
+      ctx.fillText('Why OR = 0?', tx + 10, ty + 22);
+
+      const lines = [
+        ['1) P1+P2 -> NOR = 1', c.success],
+        ['2) P5 (G=1): BLOCKED', c.muted],
+        ['   N6 (G=1): FLOWING', c.primary],
+      ];
+      ctx.font = 'bold 10.5px monospace';
+      lines.forEach(([txt, col], i) => {
+        ctx.fillStyle = col;
+        ctx.fillText(txt, tx + 10, ty + 48 + i * 22);
+      });
+
+      ctx.strokeStyle = c.border; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(tx + 10, ty + 114); ctx.lineTo(tx + tw - 10, ty + 114); ctx.stroke();
+
+      ctx.font = '11px sans-serif'; ctx.fillStyle = c.fg;
+      ctx.fillText('Only row where BOTH', tx + 10, ty + 136);
+      ctx.fillText('inputs = 0! NOR pours', tx + 10, ty + 154);
+      ctx.fillText('1 -> Stage 2 flips', tx + 10, ty + 172);
+      ctx.fillText('1 -> OR = 0!', tx + 10, ty + 190);
+
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

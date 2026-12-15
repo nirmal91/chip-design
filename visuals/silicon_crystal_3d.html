@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2 min-w-0">
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[var(--card-border)] text-xs">
+      <span class="font-semibold text-[var(--foreground)]">3D Silicon Crystal: Every Atom Links to 4 Neighbors in One Unbroken Web</span>
+      <span class="font-mono text-[var(--muted-foreground)]">Auto-rotating 3D view</span>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
+      <!-- Live rotating 3D tetrahedral Silicon crystal -->
+      <div class="sm:col-span-7 overflow-x-auto">
+        <canvas id="cryst" width="350" height="215" class="w-full max-w-[350px] mx-auto block rounded-lg border border-[var(--card-border)]"></canvas>
+      </div>
+
+      <!-- Right: Clear comparison box -->
+      <div class="sm:col-span-5 space-y-2 text-xs">
+        <div class="rounded-lg border border-[var(--card-border)] bg-[var(--card)] p-2.5 space-y-1">
+          <div class="font-mono font-bold text-[var(--error)]">NOT separate pairs:</div>
+          <div class="font-mono text-[var(--muted-foreground)]">[Si–Si] &nbsp; [Si–Si] &nbsp; [Si–Si]</div>
+        </div>
+        <div class="rounded-lg border border-[var(--primary)] bg-[var(--card)] p-2.5 space-y-1">
+          <div class="font-mono font-bold text-[var(--primary)]">YES — 1 giant 3D web:</div>
+          <div class="text-[var(--foreground)] leading-snug">
+            Every interior <strong>Si</strong> atom connects to <strong>4 neighbors</strong> (exact same 3D pattern as a diamond). Each stick = <strong>2 shared electrons</strong>.
+          </div>
+        </div>
+        <div class="rounded-lg border border-[var(--card-border)] bg-[var(--card)] p-2 text-[var(--muted-foreground)] leading-snug">
+          Swap 1 <strong class="text-[var(--foreground)]">Si</strong> -> <strong class="text-[var(--primary)]">P</strong> = 1 extra free e⁻<br/>
+          Swap 1 <strong class="text-[var(--foreground)]">Si</strong> -> <strong class="text-[var(--success)]">B</strong> = 1 empty hole (+)
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('cryst');
+    const ctx = canvas.getContext('2d');
+
+    let c = {};
+    function readTheme() {
+      const s = getComputedStyle(document.documentElement);
+      const get = (v, fb) => s.getPropertyValue(v).trim() || fb;
+      c = {
+        bg: get('--card', '#18181b'),
+        surface: get('--background', '#09090b'),
+        fg: get('--foreground', '#f4f4f5'),
+        muted: get('--muted-foreground', '#a1a1aa'),
+        border: get('--border', '#3f3f46'),
+        primary: get('--primary', '#3b82f6'),
+        success: get('--success', '#22c55e'),
+        warning: get('--warning', '#f59e0b')
+      };
+    }
+    readTheme();
+    window.addEventListener('themechange', readTheme);
+
+    // Build a genuine mini diamond-cubic Silicon crystal (center Si + 4 tetrahedral neighbors + their outer neighbors)
+    const nodes = [];
+    const edges = [];
+
+    function addNode(x, y, z, role) {
+      nodes.push({ x, y, z, role });
+      return nodes.length - 1;
+    }
+
+    // Center Silicon atom (role = 'center')
+    const center = addNode(0, 0, 0, 'center');
+    // 4 tetrahedral neighbors of center (1st ring)
+    const t1 = [
+      [ 1,  1,  1],
+      [ 1, -1, -1],
+      [-1,  1, -1],
+      [-1, -1,  1]
+    ];
+    const ring1 = t1.map(([x, y, z]) => {
+      const idx = addNode(x, y, z, 'ring1');
+      edges.push([center, idx, true]);
+      return idx;
+    });
+
+    // Add 3 outer bonded Silicon atoms to each ring1 atom (inverted tetrahedron directions)
+    const t2 = [
+      [-1, -1, -1],
+      [-1,  1,  1],
+      [ 1, -1,  1],
+      [ 1,  1, -1]
+    ];
+    ring1.forEach((pIdx) => {
+      const p = nodes[pIdx];
+      t2.forEach(([dx, dy, dz]) => {
+        const nx = p.x + dx;
+        const ny = p.y + dy;
+        const nz = p.z + dz;
+        // Skip going back to center (0,0,0)
+        if (Math.abs(nx) < 0.01 && Math.abs(ny) < 0.01 && Math.abs(nz) < 0.01) return;
+        // Check if already exists
+        let existing = nodes.findIndex(n => Math.hypot(n.x - nx, n.y - ny, n.z - nz) < 0.1);
+        if (existing === -1) existing = addNode(nx, ny, nz, 'outer');
+        edges.push([pIdx, existing, false]);
+      });
+    });
+
+    function project(pt, angY, angX) {
+      // Rotate Y then X
+      const cy = Math.cos(angY), sy = Math.sin(angY);
+      const cx = Math.cos(angX), sx = Math.sin(angX);
+      const x1 = pt.x * cy - pt.z * sy;
+      const z1 = pt.x * sy + pt.z * cy;
+      const y2 = pt.y * cx - z1 * sx;
+      const z2 = pt.y * sx + z1 * cx;
+      const fov = 260;
+      const dist = 6.2;
+      const scale = fov / (dist - z2);
+      return {
+        sx: canvas.width / 2 + x1 * scale,
+        sy: canvas.height / 2 + y2 * scale,
+        z: z2,
+        scale
+      };
+    }
+
+    function frame(now) {
+      const angY = now * 0.00055;
+      const angX = 0.32 + Math.sin(now * 0.0004) * 0.12;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = c.surface;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const proj = nodes.map(n => ({ ...project(n, angY, angX), role: n.role }));
+
+      // Sort edges back-to-front by average z
+      const sortedEdges = edges
+        .map(([a, b, isCore]) => ({ a, b, isCore, z: (proj[a].z + proj[b].z) / 2 }))
+        .sort((u, v) => u.z - v.z);
+
+      sortedEdges.forEach(({ a, b, isCore }) => {
+        const pa = proj[a], pb = proj[b];
+        ctx.strokeStyle = isCore ? c.primary : c.border;
+        ctx.lineWidth = isCore ? 3 : 1.6;
+        ctx.globalAlpha = isCore ? 0.95 : 0.65;
+        ctx.beginPath();
+        ctx.moveTo(pa.sx, pa.sy);
+        ctx.lineTo(pb.sx, pb.sy);
+        ctx.stroke();
+
+        // Draw 2 shared electron dots on the 4 core bonds!
+        if (isCore) {
+          ctx.globalAlpha = 1;
+          [0.42, 0.58].forEach((f) => {
+            const ex = pa.sx + (pb.sx - pa.sx) * f;
+            const ey = pa.sy + (pb.sy - pa.sy) * f;
+            ctx.beginPath();
+            ctx.arc(ex, ey, 3.2, 0, Math.PI * 2);
+            ctx.fillStyle = c.warning;
+            ctx.fill();
+          });
+        }
+      });
+      ctx.globalAlpha = 1;
+
+      // Sort nodes back-to-front
+      const order = proj.map((p, i) => ({ ...p, i })).sort((u, v) => u.z - v.z);
+      order.forEach((p) => {
+        const r = p.role === 'center' ? 14 : (p.role === 'ring1' ? 11 : 7.5);
+        ctx.beginPath();
+        ctx.arc(p.sx, p.sy, r, 0, Math.PI * 2);
+        ctx.fillStyle = p.role === 'center' ? c.primary : (p.role === 'ring1' ? c.bg : c.bg);
+        ctx.fill();
+        ctx.strokeStyle = p.role === 'center' ? c.primary : (p.role === 'ring1' ? c.primary : c.border);
+        ctx.lineWidth = p.role === 'outer' ? 1.5 : 2.2;
+        ctx.stroke();
+
+        if (p.role !== 'outer') {
+          ctx.font = 'bold 10px monospace';
+          ctx.fillStyle = p.role === 'center' ? '#ffffff' : c.fg;
+          ctx.textAlign = 'center';
+          ctx.fillText('Si', p.sx, p.sy + 3.5);
+        }
+      });
+
+      // Tiny legend bottom-left
+      ctx.font = '11px sans-serif';
+      ctx.fillStyle = c.muted;
+      ctx.textAlign = 'left';
+      ctx.fillText('Yellow dots = shared electron pairs (4 bonds per Si)', 10, canvas.height - 8);
+
+      requestAnimationFrame(frame);
+    }
+
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

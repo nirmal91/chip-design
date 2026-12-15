@@ -1,0 +1,1995 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>From Sand to Silicon: A Complete Beginner's Guide to How Chips Actually Work</title>
+  <meta name="description" content="A first-principles, interactive beginner's journey from pure silicon atoms to NMOS and PMOS transistors, hot CPUs, every logic gate, and a real 4-bit Verilog chip." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --page-bg: #faf9f6;
+      --surface: #ffffff;
+      --surface-subtle: #f3f1ec;
+      --ink: #1c1917;
+      --ink-secondary: #44403c;
+      --ink-muted: #78716c;
+      --rule: #e5e2db;
+      --rule-strong: #d1cdc3;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.09);
+      --green: #15803d;
+      --green-soft: rgba(21, 128, 61, 0.09);
+      --amber: #b45309;
+      --amber-soft: rgba(217, 119, 6, 0.10);
+      --red: #b91c1c;
+      --red-soft: rgba(220, 38, 38, 0.08);
+      --code-bg: #f1efe9;
+      --code-block-bg: #17191f;
+      --code-block-ink: #e5e7eb;
+      --shadow-card: 0 1px 2px rgba(28, 25, 23, 0.04), 0 6px 24px rgba(28, 25, 23, 0.05);
+      --header-bg: rgba(250, 249, 246, 0.88);
+      --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --content-width: 720px;
+      --toc-width: 248px;
+    }
+
+    html[data-theme="dark"] {
+      --page-bg: #0e1116;
+      --surface: #151922;
+      --surface-subtle: #1b202b;
+      --ink: #eceff4;
+      --ink-secondary: #cbd5e1;
+      --ink-muted: #94a3b8;
+      --rule: #252c39;
+      --rule-strong: #333d4f;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.13);
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.12);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.12);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.12);
+      --code-bg: #1e2430;
+      --code-block-bg: #0b0e14;
+      --code-block-ink: #e2e8f0;
+      --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.35);
+      --header-bg: rgba(14, 17, 22, 0.86);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
+      margin: 0;
+      background: var(--page-bg);
+      color: var(--ink);
+      font-family: var(--font-serif);
+      font-size: 19px;
+      line-height: 1.72;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* Reading progress bar */
+    #progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--green));
+      z-index: 1000;
+      transition: width 0.08s linear;
+    }
+
+    /* Top utility bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 900;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: var(--header-bg);
+      border-bottom: 1px solid var(--rule);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0.7rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      font-family: var(--font-sans);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      text-decoration: none;
+      color: var(--ink);
+      font-weight: 600;
+      font-size: 0.9rem;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      background: linear-gradient(135deg, var(--accent), var(--green));
+      flex-shrink: 0;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      background: var(--surface);
+      border: 1px solid var(--rule-strong);
+      border-radius: 999px;
+      padding: 0.38rem 0.8rem;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--accent);
+      color: var(--ink);
+    }
+
+    #mobile-toc-btn {
+      display: none;
+    }
+
+    /* Main Layout: Sidebar TOC + Editorial Article */
+    .layout {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 2.25rem 1.25rem 6rem;
+      display: grid;
+      grid-template-columns: var(--toc-width) minmax(0, var(--content-width));
+      gap: 3.25rem;
+      justify-content: center;
+      align-items: start;
+    }
+
+    /* Sticky Chapter Navigation */
+    .toc-sidebar {
+      position: sticky;
+      top: 4.6rem;
+      max-height: calc(100vh - 5.5rem);
+      overflow-y: auto;
+      padding-right: 0.5rem;
+      font-family: var(--font-sans);
+    }
+
+    .toc-title {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin: 0 0 0.85rem 0.7rem;
+    }
+
+    .toc-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border-left: 1px solid var(--rule);
+    }
+
+    .toc-list li {
+      margin: 0;
+    }
+
+    .toc-list a {
+      display: flex;
+      align-items: baseline;
+      gap: 0.5rem;
+      padding: 0.4rem 0.65rem 0.4rem 0.85rem;
+      margin-left: -1px;
+      border-left: 2px solid transparent;
+      text-decoration: none;
+      font-size: 0.8rem;
+      line-height: 1.38;
+      color: var(--ink-muted);
+      transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+      border-radius: 0 6px 6px 0;
+    }
+
+    .toc-list a:hover {
+      color: var(--ink);
+      background: var(--surface-subtle);
+    }
+
+    .toc-list a.active {
+      color: var(--accent);
+      border-left-color: var(--accent);
+      font-weight: 600;
+      background: var(--accent-soft);
+    }
+
+    .toc-num {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      opacity: 0.72;
+      flex-shrink: 0;
+    }
+
+    .toc-meta {
+      margin-top: 1.4rem;
+      padding: 0.85rem;
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--rule);
+      font-size: 0.75rem;
+      line-height: 1.5;
+      color: var(--ink-muted);
+    }
+
+    .toc-meta strong {
+      color: var(--ink-secondary);
+    }
+
+    /* Mobile TOC Drawer */
+    .mobile-toc-panel {
+      display: none;
+      margin-bottom: 1.75rem;
+      padding: 1rem 1.15rem;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 12px;
+      font-family: var(--font-sans);
+    }
+
+    .mobile-toc-panel.open {
+      display: block;
+    }
+
+    /* Article Typography */
+    article {
+      min-width: 0;
+    }
+
+    .hero {
+      padding-bottom: 2.2rem;
+      margin-bottom: 2.4rem;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .kicker {
+      font-family: var(--font-sans);
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.85rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(2.1rem, 4.4vw, 3.05rem);
+      font-weight: 700;
+      line-height: 1.13;
+      letter-spacing: -0.025em;
+      margin: 0 0 1.05rem;
+      color: var(--ink);
+    }
+
+    .subtitle {
+      font-family: var(--font-serif);
+      font-size: 1.24rem;
+      line-height: 1.55;
+      color: var(--ink-secondary);
+      margin: 0 0 1.4rem;
+    }
+
+    .byline {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem 1.1rem;
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+
+    .byline-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--rule);
+      color: var(--ink-secondary);
+      font-weight: 500;
+    }
+
+    section.chapter {
+      margin-top: 3.8rem;
+      scroll-margin-top: 4.75rem;
+    }
+
+    .chapter-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      margin-bottom: 0.35rem;
+    }
+
+    h2 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.62rem, 3vw, 2.08rem);
+      font-weight: 700;
+      line-height: 1.22;
+      letter-spacing: -0.02em;
+      margin: 0 0 1.15rem;
+      color: var(--ink);
+    }
+
+    h3 {
+      font-family: var(--font-sans);
+      font-size: 1.12rem;
+      font-weight: 700;
+      line-height: 1.35;
+      letter-spacing: -0.01em;
+      margin: 2.1rem 0 0.75rem;
+      color: var(--ink);
+    }
+
+    p {
+      margin: 0 0 1.2rem;
+      color: var(--ink);
+    }
+
+    ul, ol {
+      margin: 0 0 1.35rem;
+      padding-left: 1.45rem;
+    }
+
+    li {
+      margin-bottom: 0.55rem;
+    }
+
+    strong {
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    a {
+      color: var(--accent);
+      text-underline-offset: 3px;
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.83em;
+      background: var(--code-bg);
+      padding: 0.14em 0.38em;
+      border-radius: 5px;
+      border: 1px solid var(--rule);
+      color: var(--ink);
+    }
+
+    pre {
+      margin: 1.5rem 0;
+      padding: 1.15rem 1.25rem;
+      border-radius: 12px;
+      background: var(--code-block-bg);
+      color: var(--code-block-ink);
+      overflow-x: auto;
+      border: 1px solid var(--rule);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      line-height: 1.6;
+    }
+
+    pre code {
+      background: transparent;
+      border: none;
+      padding: 0;
+      color: inherit;
+      font-size: inherit;
+    }
+
+    .tok-cm { color: #8b949e; font-style: italic; }
+    .tok-kw { color: #79c0ff; font-weight: 600; }
+    .tok-num { color: #f2cc60; }
+    .tok-fn { color: #7ee787; }
+
+    /* Badges for semantic emphasis */
+    .tag-phos {
+      font-family: var(--font-sans);
+      font-size: 0.84em;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 0.08em 0.42em;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+
+    .tag-boron {
+      font-family: var(--font-sans);
+      font-size: 0.84em;
+      font-weight: 600;
+      color: var(--green);
+      background: var(--green-soft);
+      padding: 0.08em 0.42em;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+
+    .tag-flow {
+      font-family: var(--font-sans);
+      font-size: 0.84em;
+      font-weight: 600;
+      color: var(--green);
+      background: var(--green-soft);
+      padding: 0.08em 0.42em;
+      border-radius: 5px;
+    }
+
+    .tag-block {
+      font-family: var(--font-sans);
+      font-size: 0.84em;
+      font-weight: 600;
+      color: var(--red);
+      background: var(--red-soft);
+      padding: 0.08em 0.42em;
+      border-radius: 5px;
+    }
+
+    /* Callout boxes */
+    .callout {
+      margin: 1.75rem 0;
+      padding: 1.15rem 1.35rem;
+      border-radius: 12px;
+      border: 1px solid var(--rule);
+      border-left: 4px solid var(--accent);
+      background: var(--surface);
+      box-shadow: var(--shadow-card);
+      font-family: var(--font-sans);
+      font-size: 0.94rem;
+      line-height: 1.62;
+    }
+
+    .callout-title {
+      font-weight: 700;
+      font-size: 0.86rem;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.45rem;
+    }
+
+    .callout p:last-child, .callout ul:last-child {
+      margin-bottom: 0;
+    }
+
+    .callout.warn {
+      border-left-color: var(--amber);
+      background: linear-gradient(90deg, var(--amber-soft), var(--surface) 45%);
+    }
+    .callout.warn .callout-title { color: var(--amber); }
+
+    .callout.danger {
+      border-left-color: var(--red);
+      background: linear-gradient(90deg, var(--red-soft), var(--surface) 45%);
+    }
+    .callout.danger .callout-title { color: var(--red); }
+
+    .callout.success {
+      border-left-color: var(--green);
+      background: linear-gradient(90deg, var(--green-soft), var(--surface) 45%);
+    }
+    .callout.success .callout-title { color: var(--green); }
+
+    /* Featured section card (Why Laptops Get Hot) */
+    .featured-section {
+      margin-top: 3.8rem;
+      padding: 2rem 1.85rem;
+      border-radius: 16px;
+      border: 1px solid var(--rule-strong);
+      border-top: 4px solid var(--red);
+      background: var(--surface);
+      box-shadow: var(--shadow-card);
+      scroll-margin-top: 4.75rem;
+    }
+
+    .featured-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--red);
+      background: var(--red-soft);
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      margin-bottom: 0.75rem;
+    }
+
+    /* Tables */
+    .table-wrap {
+      margin: 1.6rem 0;
+      overflow-x: auto;
+      border-radius: 12px;
+      border: 1px solid var(--rule);
+      background: var(--surface);
+      box-shadow: var(--shadow-card);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-sans);
+      font-size: 0.87rem;
+      line-height: 1.5;
+    }
+
+    th {
+      text-align: left;
+      padding: 0.75rem 0.9rem;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--rule-strong);
+      font-weight: 600;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 0.72rem 0.9rem;
+      border-bottom: 1px solid var(--rule);
+      color: var(--ink);
+      vertical-align: top;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* Embedded Visual Figures */
+    figure.visual-frame {
+      margin: 1.95rem 0;
+      padding: 0.85rem 0.95rem 0.75rem;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      box-shadow: var(--shadow-card);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    figure.visual-frame.sandboxed-dark {
+      background: #0f1217;
+      border-color: #272d38;
+    }
+
+    figure.visual-frame.sandboxed-dark figcaption {
+      color: #9ca3af;
+      border-top-color: #272d38;
+    }
+
+    figure.visual-frame.sandboxed-dark figcaption strong {
+      color: #f3f4f6;
+    }
+
+    .visual-stage {
+      width: 100%;
+      overflow: hidden;
+      border-radius: 8px;
+    }
+
+    iframe.visual-embed {
+      width: 100%;
+      border: 0;
+      display: block;
+      background: transparent;
+      transition: height 0.18s ease;
+    }
+
+    figcaption {
+      margin-top: 0.65rem;
+      padding-top: 0.6rem;
+      border-top: 1px solid var(--rule);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem 1rem;
+      font-family: var(--font-sans);
+      font-size: 0.81rem;
+      line-height: 1.48;
+      color: var(--ink-muted);
+    }
+
+    figcaption strong {
+      color: var(--ink-secondary);
+    }
+
+    .open-raw {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+      text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .open-raw:hover {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+
+    /* Compact stacked visual group */
+    .visual-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+      margin: 1.85rem 0;
+    }
+
+    .visual-stack figure.visual-frame {
+      margin: 0;
+    }
+
+    /* Stat strip */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.9rem;
+      margin: 1.65rem 0;
+      font-family: var(--font-sans);
+    }
+
+    .stat-card {
+      padding: 1rem 1.05rem;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      box-shadow: var(--shadow-card);
+    }
+
+    .stat-val {
+      font-family: var(--font-mono);
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1.15;
+    }
+
+    .stat-lbl {
+      margin-top: 0.3rem;
+      font-size: 0.78rem;
+      line-height: 1.4;
+      color: var(--ink-muted);
+    }
+
+    /* Footer */
+    footer.blog-footer {
+      margin-top: 4.5rem;
+      padding-top: 2rem;
+      border-top: 1px solid var(--rule);
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+      color: var(--ink-muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 1080px) {
+      .layout {
+        grid-template-columns: minmax(0, var(--content-width));
+        padding-top: 1.5rem;
+      }
+      .toc-sidebar {
+        display: none;
+      }
+      #mobile-toc-btn {
+        display: inline-flex;
+      }
+    }
+
+    @media (max-width: 640px) {
+      body {
+        font-size: 17.5px;
+      }
+      .featured-section {
+        padding: 1.35rem 1.1rem;
+      }
+      figure.visual-frame {
+        padding: 0.65rem 0.65rem 0.6rem;
+      }
+      .stat-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="progress-bar" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>From Sand to Silicon</span>
+      </a>
+      <div class="topbar-actions">
+        <button id="mobile-toc-btn" class="icon-btn" type="button" aria-expanded="false" aria-controls="mobile-toc">
+          <span>Chapters</span>
+        </button>
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle light and dark theme">
+          <span id="theme-icon" aria-hidden="true">☀</span>
+          <span id="theme-label">Light</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout" id="top">
+    <!-- Sticky Desktop Table of Contents -->
+    <aside class="toc-sidebar" aria-label="Chapter navigation">
+      <div class="toc-title">Chapters</div>
+      <ol class="toc-list" id="desktop-toc-list">
+        <li><a href="#ch1"><span class="toc-num">01</span><span>Pure Silicon &amp; Quartz Glass</span></a></li>
+        <li><a href="#ch2"><span class="toc-num">02</span><span>Doping: Phosphorus &amp; Boron</span></a></li>
+        <li><a href="#ch3"><span class="toc-num">03</span><span>The Border Wall (Diode)</span></a></li>
+        <li><a href="#ch4"><span class="toc-num">04</span><span>Inside NMOS &amp; PMOS</span></a></li>
+        <li><a href="#ch5"><span class="toc-num">05</span><span>G, S, D &amp; P = Pour / N = Nothing</span></a></li>
+        <li><a href="#ch6"><span class="toc-num">06</span><span>Floating Wires &amp; Glass Cups</span></a></li>
+        <li><a href="#ch7"><span class="toc-num">07</span><span>Why Laptops &amp; CPUs Get Hot</span></a></li>
+        <li><a href="#ch8"><span class="toc-num">08</span><span>The Clutch Rule: Building Gates</span></a></li>
+        <li><a href="#ch9"><span class="toc-num">09</span><span>Final Boss: 12-Transistor XOR</span></a></li>
+        <li><a href="#ch10"><span class="toc-num">10</span><span>Back to Real Verilog (67 Gates)</span></a></li>
+      </ol>
+      <div class="toc-meta">
+        <strong>Interactive Guide</strong><br />
+        29 live animations embedded directly from <code>visuals/</code>. Click buttons, drag sliders, and watch charges move at your own pace.
+      </div>
+    </aside>
+
+    <!-- Main Editorial Content -->
+    <article>
+      <!-- Collapsible Mobile TOC -->
+      <nav id="mobile-toc" class="mobile-toc-panel" aria-label="Mobile chapter navigation">
+        <div class="toc-title" style="margin-left:0;">Jump to Chapter</div>
+        <ol class="toc-list" id="mobile-toc-list"></ol>
+      </nav>
+
+      <!-- Hero Header -->
+      <header class="hero">
+        <div class="kicker">First-Principles Hardware Guide &middot; Interactive Edition</div>
+        <h1>From Sand to Silicon: A Complete Beginner's Guide to How Chips Actually Work</h1>
+        <p class="subtitle">
+          How do you start with ordinary beach sand—an electrical dead end—and end up with a 4-bit processor that adds numbers, flips LEDs, and heats up your lap? No hand-waving, no jargon, and no skipping the weird questions.
+        </p>
+        <div class="byline">
+          <span class="byline-pill">Atoms &rarr; Transistors &rarr; Gates &rarr; Verilog</span>
+          <span>10 Chapters</span>
+          <span>&middot;</span>
+          <span>29 Interactive Visuals</span>
+        </div>
+      </header>
+
+      <p>
+        If you have ever written software, you are used to treating hardware as a magic black box. You type <code>a + b</code>, the computer returns <code>8</code>, and the fan occasionally spins up for reasons you ignore.
+      </p>
+      <p>
+        I wanted to break that black box all the way open—not by memorizing textbook formulas, but by asking every naive, stubborn, first-principles question until nothing felt like magic anymore. Why Silicon and not something else? What actually moves inside a wire? Why does an <code>AND</code> gate need 6 transistors instead of 4? Why does my laptop burn my legs when I compile code?
+      </p>
+      <p>
+        Everything below is the complete path from a single Silicon atom to a real synthesized Verilog chip. Every diagram is alive—click the switches, drag the voltage sliders, and follow along step by step.
+      </p>
+
+      <!-- ================================================================= -->
+      <!-- CHAPTER 1 -->
+      <!-- ================================================================= -->
+      <section class="chapter" id="ch1">
+        <div class="chapter-eyebrow">Chapter 01</div>
+        <h2>Pure Silicon: Why Beach Sand Starts Out Completely Dead</h2>
+
+        <p>
+          Every computer chip begins with <strong>Silicon (<code>Si</code>)</strong>—the exact same element locked inside ordinary quartz beach sand (<code>SiO₂</code>). Once purified and melted down, engineers pull out a single giant cylindrical crystal and slice it into mirror-smooth circular wafers.
+        </p>
+        <p>
+          To understand why pure Silicon behaves the way it does, we only need two numbers from the periodic table:
+        </p>
+        <ul>
+          <li><strong>Silicon (<code>Si</code>) has atomic number 14.</strong></li>
+          <li>Its 14 electrons arrange themselves in concentric shells of <strong><code>2, 8, 4</code></strong>.</li>
+        </ul>
+        <p>
+          The inner shells (<code>2</code> and <code>8</code>) are already full and inert. All chemistry and electronics happen in the outermost shell, which holds <strong>4 outer electrons</strong> and wants <strong>8</strong> to feel completely stable.
+        </p>
+        <p>
+          In pure Silicon, every interior atom solves this cleanly by sharing 1 outer electron with each of its <strong>4 nearest Silicon neighbors</strong> (<code>4 + 4 = 8</code>). Those shared electron pairs form tight covalent bonds locking every atom into a rigid 3D diamond-like crystal lattice.
+        </p>
+
+        <figure class="visual-frame">
+          <div class="visual-stage">
+            <iframe class="visual-embed" src="../visuals/silicon_crystal_3d.html" height="315" title="3D Silicon Crystal Lattice"></iframe>
+          </div>
+          <figcaption>
+            <span><strong>Figure 1.1:</strong> A 12-inch Silicon wafer isn't separate pairs of atoms—it is one giant, unbroken 3D crystal lattice of ~10²⁴ atoms, every interior atom bonded to 4 neighbors.</span>
+            <a class="open-raw" href="../visuals/silicon_crystal_3d.html" target="_blank" rel="noopener">Open standalone &nearr;</a>
+          </figcaption>
+        </figure>
+
+        <p>
+          Notice two immediate consequences of this crystal:
+        </p>
+        <ol>
+          <li><strong>It does not have to be a multiple of 4 atoms.</strong> Atoms share neighbors—1 central Silicon atom plus its 4 neighbors is 5 atoms; a 3&times;3 patch is 9 atoms—and circular wafers slice right across trillions of surface atoms.</li>
+          <li><strong>Pure Silicon does not conduct electricity.</strong> Because every single outer electron is locked tightly inside a covalent bond, there are <strong>zero free charge carriers</strong>. Hook up a battery and nothing flows.</li>
+        </ol>
+
+        <div class="callout">
+          <div class="callout-title">Wait—why is it called Silicon Valley, not Germanium Valley?</div>
+          <p>
+            The very first transistor invented in 1947 actually used <strong>Germanium</strong>, which also has 4 outer electrons. The problem? Germanium's oxide (<code>GeO₂</code>) dissolves in water. Heat <strong>Silicon</strong> in oxygen, however, and it grows a flawless, waterproof, mirror-smooth layer of <strong>Quartz Glass (<code>SiO₂</code>)</strong> directly on its own surface—even just a few atoms thick. That glass turns out to be the exact electrical insulator sitting under every transistor's Gate.
+          </p>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- CHAPTER 2 -->
+      <!-- ================================================================= -->
+      <section class="chapter" id="ch2">
+        <div class="chapter-eyebrow">Chapter 02</div>
+        <h2>Doping: Breaking the Lock with Phosphorus (&minus;) and Boron (+)</h2>
+
+        <p>
+          Pure Silicon is useless on its own because every outer electron is locked down. To turn it into a controllable material, chipmakers intentionally swap roughly 1 out of every million Silicon atoms with a carefully chosen neighbor from the periodic table. This process is called <strong>doping</strong>, and it uses just two elements: <strong>Phosphorus</strong> and <strong>Boron</strong>.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Element</th>
+                <th>Atomic #</th>
+                <th>Electron Shells</th>
+                <th>Outer Electrons</th>
+                <th>What Happens Inside the Silicon Crystal</th>
+                <th>Label &amp; Naming Trap</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Silicon (<code>Si</code>)</strong></td>
+                <td><code>14</code></td>
+                <td><code>2, 8, 4</code></td>
+                <td><strong>4</strong></td>
+                <td>All 4 outer electrons lock into covalent bonds &rarr; <strong>0 free carriers</strong>.</td>
+                <td>Pure (Insulator)</td>
+              </tr>
+              <tr>
+                <td><strong>Phosphorus (<code>P</code>)</strong></td>
+                <td><code>15</code></td>
+                <td><code>2, 8, 5</code></td>
+                <td><strong>5</strong></td>
+                <td>4 bond with neighboring <code>Si</code> atoms; the <strong>5th electron breaks free (<code>&minus;1</code>)</strong> and roams the crystal.</td>
+                <td><span class="tag-phos">Phosphorus (&minus;)</span> / <strong>N-type</strong></td>
+              </tr>
+              <tr>
+                <td><strong>Boron (<code>B</code>)</strong></td>
+                <td><code>5</code></td>
+                <td><code>2, 3</code></td>
+                <td><strong>3</strong></td>
+                <td>Can only form 3 bonds with <code>Si</code> &rarr; leaves <strong>1 missing electron slot (<code>+1</code> hole)</strong>.</td>
+                <td><span class="tag-boron">Boron (+)</span> / <strong>P-type</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout warn">
+          <div class="callout-title">Watch Out for the Classic Naming Trap!</div>
+          <p>
+            <strong>P</strong>hosphorus starts with the letter <strong>P</strong>, yet it creates <strong>N-type</strong> silicon (<strong>N</strong> for <strong>N</strong>egative, because of the extra free <code>&minus;1</code> electron). <strong>Boron</strong> creates <strong>P-type</strong> silicon (<strong>P</strong> for <strong>P</strong>ositive, because of the missing-electron <code>+1</code> hole). To never get tripped up, we will label them <span class="tag-phos">Phosphorus (&minus;)</span> and <span class="tag-boron">Boron (+)</span> right alongside N-type and P-type throughout this entire guide.
+          </p>
+        </div>
+
+        <figure class="visual-frame">
+          <div class="visual-stage">
+            <iframe class="visual-embed" src="../visuals/doping_atoms_movie.html" height="330" title="Pure Silicon vs Phosphorus vs Boron Doping"></iframe>
+          </div>
+          <figcaption>
+            <span><strong>Figure 2.1:</strong> Left: Pure Silicon (<code>14/4</code>) with every outer electron locked. Middle: Adding Phosphorus (<code>15/5</code>) frees a roaming <code>(&minus;)</code> electron. Right: Adding Boron (<code>5/3</code>) leaves an empty <code>(+)</code> slot that hops through the lattice.</span>
+            <a class="open-raw" href="../visuals/doping_atoms_movie.html" target="_blank" rel="noopener">Open standalone &nearr;</a>
+          </figcaption>
+        </figure>
+
+        <h3>Wait: Are Those Moving <code>(+)</code> Charges Positrons? (The Movie-Theater Analogy)</h3>
+        <p>
+          When you hear that N-type silicon carries negative electrons and P-type silicon carries positive charges, a very reasonable alarm bell goes off: <em>are those positrons?</em>
+        </p>
+        <p>
+          <strong>Definitely not!</strong> Positrons are antimatter—if your phone used positrons, it would annihilate into gamma rays on contact with electrons. And protons are bolted tightly inside atomic nuclei; they never move through solid silicon.
+        </p>
+        <p>
+          Here is the physical truth: <strong>in both <span class="tag-phos">Phosphorus (&minus;)</span> and <span class="tag-boron">Boron (+)</span> silicon, ONLY electrons ever physically move.</strong>
+        </p>
+        <ul>
+          <li>In <span class="tag-phos">Phosphorus (&minus;)</span> (N-type), tracking 1 loose free electron zipping down an open highway (<code>&minus; &rarr; +</code>) is effortless.</li>
+          <li>In <span class="tag-boron">Boron (+)</span> (P-type), picture a <strong>packed row of 1,000 movie-theater seats with just 1 empty seat</strong>. The person sitting to the right of the empty seat slides <strong>left</strong> into it. Then the next person slides left, and the next, and the next. Every human physically moved one seat to the left—yet if you squint at the row from above, you see <strong>one empty seat gliding smoothly to the right</strong>, just like an air bubble rising in water!</li>
+        </ul>
+        <p>
+          Because an empty bond is missing one <code>&minus;1</code> electron, that spot carries a net <code>+1</code> charge. Engineers call this moving empty seat a <strong>hole</strong>. And this movie-theater physics has a real consequence you can see under a microscope: because holes move by tightly bonded electrons awkwardly shuffling seat-by-seat (whereas free electrons in Phosphorus fly unimpeded), <strong>holes move ~2&times; slower than electrons</strong>. That is why real chip designers draw PMOS transistors roughly twice as wide as NMOS transistors!
+        </p>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- CHAPTER 3 -->
+      <!-- ================================================================= -->
+      <section class="chapter" id="ch3">
+        <div class="chapter-eyebrow">Chapter 03</div>
+        <h2>The Border Wall: When Phosphorus (&minus;) Touches Boron (+)</h2>
+
+        <p>
+          Now put a block of <span class="tag-phos">Phosphorus (&minus;)</span> (N-type) right up against a block of <span class="tag-boron">Boron (+)</span> (P-type)—with <strong>no battery attached</strong>.
+        </p>
+        <p>
+          Right along the meeting line, a few loose <code>(&minus;)</code> electrons from the Phosphorus side notice empty <code>(+)</code> seats right across the border on the Boron side. They hop over and fill them.
+        </p>
+        <p>
+          That narrow border strip now has <strong>zero extra electrons and zero empty holes</strong>. Every outer shell in that thin middle slice is full and locked—it turns back into an insulating, emptied-out <strong>blocking wall</strong> (physicists call it the <em>Depletion Zone</em>, roughly <code>0.7V</code> tall in Silicon). Once that tiny wall finishes forming, it repels any further stragglers, and <strong>everything stops completely: 0 flow</strong>.
+        </p>
+
+        <h3>Now Hook Up a Battery</h3>
+        <p>
+          Predicting what happens when you attach a battery takes just one grade-school magnet rule: <strong>same signs PUSH apart; opposite signs PULL together.</strong>
+        </p>
+        <ul>
+          <li>
+            <strong>Case 1 — Battery <code>(&minus;)</code> on <span class="tag-phos">Phosphorus (&minus;)</span>, <code>(+)</code> on <span class="tag-boron">Boron (+)</span> &rarr; <span class="tag-flow">FLOWING</span> (Forward Bias):</strong>
+            Same signs push! The battery's <code>(&minus;)</code> terminal shoves Phosphorus's <code>(&minus;)</code> electrons inward toward the border, while the battery's <code>(+)</code> terminal shoves Boron's <code>(+)</code> holes inward from the other side. The dead middle wall gets crushed flat, and continuous current loops around the circuit!
+          </li>
+          <li>
+            <strong>Case 2 — Battery <code>(+)</code> on <span class="tag-phos">Phosphorus (&minus;)</span>, <code>(&minus;)</code> on <span class="tag-boron">Boron (+)</span> &rarr; <span class="tag-block">BLOCKED</span> (Reverse Bias):</strong>
+            Opposite signs pull! The battery's <code>(+)</code> terminal yanks Phosphorus's <code>(&minus;)</code> electrons outward to the far edge, while the battery's <code>(&minus;)</code> terminal yanks Boron's <code>(+)</code> holes outward to the opposite edge. Both sides retreat <em>away</em> from the border, stretching the empty middle wall huge &rarr; <strong>zero flow!</strong>
+          </li>
+        </ul>
+
+        <div class="visual-stack">
+          <figure class="visual-frame">
+            <div class="visual-stage">
+              <iframe class="visual-embed" src="../visuals/pb_forward_loop.html" height="305" loading="lazy" title="Phos | Boron Forward Bias"></iframe>
+            </div>
+            <figcaption>
+              <span><strong>Figure 3.1 (Forward Bias):</strong> Same signs push charges inward, crushing the border wall so electricity flows continuously.</span>
+              <a class="open-raw" href="../visuals/pb_forward_loop.html" target="_blank" rel="noopener">Open standalone &nearr;</a>
+            </figcaption>
+          </figure>
+
+          <figure class="visual-frame">
+            <div class="visual-stage">
+              <iframe class="visual-embed" src="../visuals/pb_reverse_loop.html" height="305" loading="lazy" title="Phos | Boron Reverse Bias"></iframe>
+            </div>
+            <figcaption>
+              <span><strong>Figure 3.2 (Reverse Bias):</strong> Opposite signs pull charges outward to the far edges, stretching the empty blocking wall wide &rarr; 0 flow.</span>
+              <a class="open-raw" href="../visuals/pb_reverse_loop.html" target="_blank" rel="noopener">Open standalone &nearr;</a>
+            </figcaption>
+          </figure>
+        </div>
+
+        <p>
+          What we just built is a <strong>Diode</strong> (and with the right semiconductor recipe, an <strong>LED</strong>). It is a one-way valve—electricity flows one way and blocks the other—but it is <em>not</em> yet a controllable switch.
+        </p>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- CHAPTER 4 -->
+      <!-- ================================================================= -->
+      <section class="chapter" id="ch4">
+        <div class="chapter-eyebrow">Chapter 04</div>
+        <h2>Building a Real Switch: Inside NMOS &amp; PMOS Transistors</h2>
+
+        <p>
+          To build a true switch that starts completely <strong>OFF</strong> regardless of which way current tries to push, we can't use 2 pieces—2 pieces only block one direction. Instead, we sandwich <strong>3 pieces</strong> together, placing <strong>two opposite one-way walls back-to-back</strong>.
+        </p>
+
+        <figure class="visual-frame">
+          <div class="visual-stage">
+            <iframe class="visual-embed" src="../visuals/why_npn_blocks.html" height="220" loading="lazy" title="Why 3 Pieces Block Both Directions"></iframe>
+          </div>
+          <figcaption>
+            <span><strong>Figure 4.1:</strong> With two opposite border walls back-to-back, whichever way you hook up a battery, one wall always faces backward and stretches wide to block all flow.</span>
+            <a class="open-raw" href="../visuals/why_npn_blocks.html" target="_blank" rel="noopener">Open standalone &nearr;</a>
+          </figcaption>
+        </figure>
+
+        <p>
+          Because there are two ways to arrange a 3-piece sandwich, we get the two complementary building blocks of every modern chip: <strong>NMOS</strong> and <strong>PMOS</strong>. Let's watch each one come alive in 3 calm, stacked stages.
+        </p>
+
+        <h3>Part A — NMOS: <code>Phosphorus (&minus;) | Boron (+) | Phosphorus (&minus;)</code></h3>
+        <p>
+          NMOS puts two <span class="tag-phos">Phosphorus (&minus;)</span> pockets on the left and right, separated by a <span class="tag-boron">Boron (+)</span> middle. Above that middle sits a razor-thin sheet of <strong>Quartz Glass (<code>SiO₂</code>)</strong> topped by a metal control plate called the <strong>Gate (<code>G</code>)</strong>.
+        </p>
+        <ul>
+          <li><strong>Stage 0 (Bare Silicon):</strong> No battery, no Gate voltage. Two small, equal border walls settle quietly and stop.</li>
+          <li><strong>Stage 1 (Battery attached, <code>Gate = 0V</code> &rarr; <span class="tag-block">BLOCKED (open circuit)</span>):</strong> We hook battery <code>(&minus;)</code> to the left pocket (<code>S</code>) and <code>(+)</code> to the right pocket (<code>D</code>). The right <code>(+)</code> pulls its <code>(&minus;)</code> electrons far right, stretching the right wall wide &rarr; <strong>0 flow</strong>.</li>
+          <li><strong>Stage 2 (Apply <code>Gate = +3.3V</code> &rarr; <span class="tag-flow">FLOWING (closed switch)</span>):</strong> Putting <code>+3.3V</code> on the Metal Gate creates an electric field straight through the glass insulator (zero current leaks through the glass!). It pushes Boron's <code>(+)</code> holes downward and pulls a thin <strong><code>(&minus;)</code> electron bridge</strong> right up underneath the glass—connecting Left Phosphorus directly to Right Phosphorus. Electrons stream across!</li>
+        </ul>
+
+        <div class="visual-stack">
+          <figure class="visual-frame">
+            <div class="visual-stage">
+              <iframe class="visual-embed" src="../visuals/nmos_bare_loop.html" height="255" loading="lazy" title="NMOS Stage 0: Bare Silicon"></iframe>
+            </div>
+            <figcaption>
+              <span><strong>Figure 4.2 (NMOS Stage 0):</strong> Bare <code>Phos | Boron | Phos</code> silicon with nothing attached. Two calm, equal border walls settle and stop.</span>
+              <a class="open-raw" href="../visuals/nmos_bare_loop.html" target="_blank" rel="noopener">Open standalone &nearr;</a>
+            </figcaption>
+          </figure>
+
+          <figure class="visual-frame">
+            <div class="visual-stage">
+              <iframe class="visual-embed" src="../visuals/nmos_off_loop.html" height="325" loading="lazy" title="NMOS Stage 1: Gate 0V OFF"></iframe>
+            </div>
+            <figcaption>
+              <span><strong>Figure 4.3 (NMOS Stage 1 — OFF):</strong> With <code>Gate = 0V</code>, the right wall stretches wide. Electricity is <strong>BLOCKED (open circuit)</strong>.</span>
+              <a class="open-raw" href="../visuals/nmos_off_loop.html" target="_blank" rel="noopener">Open standalone &nearr;</a>
+            </figcaption>
+          </figure>
+
+          <figure class="visual-frame">
+            <div class="visual-stage">
+              <iframe class="visual-embed" src="../visuals/nmos_on_loop.html" height="325" loading="lazy" title="NMOS Stage 2: Gate +3.3V ON"></iframe>
+            </div>
+            <figcaption>
+              <span><strong>Figure 4.4 (NMOS Stage 2 — ON):</strong> Putting <code>+3.3V</code> on the Gate pulls up a <code>(&minus;)</code> electron bridge under the glass. Current is <strong>FLOWING (closed switch)</strong>!</span>
+              <a class="open-raw" href="../visuals/nmos_on_loop.html" target="_blank" rel="noopener">Open standalone &nearr;</a>
+            </figcaption>
+          </figure>
+        </div>
+
+        <h3>Part B — PMOS: <code>Boron (+) | Phosphorus (&minus;) | Boron (+)</code></h3>
+        <p>
+          Now flip every single ingredient to its mirror image: two <span class="tag-boron">Boron (+)</span> pockets separated by a <span class="tag-phos">Phosphorus (&minus;)</span> middle.
+        </p>
+        <p>
+          Why does the battery also flip here (<code>S = +3.3V</code>, <code>D = 0V</code>)? Because <strong><code>S</code> (Source)</strong> is always where the moving charges <em>start</em>! NMOS carries <code>(&minus;)</code> electrons, so <code>S</code> gets <code>(&minus;)</code> (<code>0V</code>) to push them out toward <code>D</code>. PMOS carries <code>(+)</code> holes, so <code>S</code> gets <code>(+)</code> (<code>+3.3V</code>) to push them out toward <code>D</code>.
+        </p>
+        <ul>
+          <li><strong>Stage 0 (Bare Silicon):</strong> Exact mirror—two calm, equal border walls settle and stop.</li>
+          <li><strong>Stage 1 (<code>Gate = +3.3V</code> &rarr; <span class="tag-block">BLOCKED (open circuit)</span>):</strong> The Gate matches <code>S (+3.3V)</code>—zero relative pull for <code>(+)</code> holes—while the right <code>(&minus;)</code> stretches the right wall wide. <strong>0 flow.</strong></li>
+          <li><strong>Stage 2 (<code>Gate = 0V</code> &rarr; <span class="tag-flow">FLOWING (closed switch)</span>):</strong> Relative to <code>S (+3.3V)</code>, a <code>0V</code> Gate looks strongly negative (<code>&minus;3.3V</code> lower!). It pushes Phosphorus's <code>(&minus;)</code> electrons down and pulls a <strong><code>(+)</code> hole bridge</strong> right up under the glass—connecting Left Boron to Right Boron!</li>
+        </ul>
+
+        <div class="visual-stack">
+          <figure class="visual-frame">
+            <div class="visual-stage">
+              <iframe class="visual-embed" src="../visuals/pmos_bare_loop.html" height="255" loading="lazy" title="PMOS Stage 0: Bare Silicon"></iframe>
+            </div>
+            <figcaption>
+              <span><strong>Figure 4.5 (PMOS Stage 0):</strong> Bare <code>Boron | Phos | Boron</code> silicon. Two small, calm walls settle and stop.</span>
+              <a class="open-raw" href="../visuals/pmos_bare_loop.html" target="_blank" rel="noopener">Open standalone &nearr;</a>
+            </figcaption>
+          </figure>
+
+          <figure class="visual-frame">
+            <div class="visual-stage">
+              <iframe class="visual-embed" src="../visuals/pmos_off_loop.html" height="325" loading="lazy" title="PMOS Stage 1: Gate +3.3V OFF"></iframe>
+            </div>
+            <figcaption>
+              <span><strong>Figure 4.6 (PMOS Stage 1 — OFF):</strong> When <code>Gate = +3.3V</code> (matches Source), the right wall stretches wide. <strong>BLOCKED (open circuit)</strong>.</span>
+              <a class="open-raw" href="../visuals/pmos_off_loop.html" target="_blank" rel="noopener">Open standalone &nearr;</a>
+            </figcaption>
+          </figure>
+
+          <figure class="visual-frame">
+            <div class="visual-stage">
+              <iframe class="visual-embed" src="../visuals/pmos_on_loop.html" height="325" loading="lazy" title="PMOS Stage 2: Gate 0V ON"></iframe>
+            </div>
+            <figcaption>
+              <span><strong>Figure 4.7 (PMOS Stage 2 — ON):</strong> Dropping <code>Gate = 0V</code> (<code>&minus;3.3V</code> below Source) pulls up a <code>(+)</code> hole bridge under the glass. <strong>FLOWING (closed switch)</strong>!</span>
+              <a class="open-raw" href="../visuals/pmos_on_loop.html" target="_blank" rel="noopener">Open standalone &nearr;</a>
+            </figcaption>
+          </figure>
+        </div>
+
+        <p>
+          Step back and admire the symmetry: <strong>NMOS turns ON at <code>1</code> (<code>+3.3V</code>) and OFF at <code>0</code> (<code>0V</code>)</strong>, while <strong>PMOS turns ON at <code>0</code> (<code>0V</code>) and OFF at <code>1</code> (<code>+3.3V</code>)</strong>. They are exact opposites!
+        </p>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- CHAPTER 5 -->
+      <!-- ================================================================= -->
+      <section class="chapter" id="ch5">
+        <div class="chapter-eyebrow">Chapter 05</div>
+        <h2>The 3 Legs (<code>G</code>, <code>S</code>, <code>D</code>), the "Open vs. Closed" Trap &amp; Why <code>P = Pour</code>, <code>N = Nothing</code></h2>
+
+        <p>
+          Before wiring transistors together into logic gates, let's clear up three small vocabulary traps that trip up almost every beginner.
+        </p>
+
+        <h3>1. What Do <code>G</code>, <code>S</code>, and <code>D</code> Stand For? (And <code>G</code> is NOT Ground!)</h3>
+        <ul>
+          <li><strong><code>G</code> = Gate (The Input — NOT Ground!):</strong> The metal control plate sitting on top of the quartz glass insulator. You feed your logic signal (<code>0V</code> or <code>3.3V</code>) into <code>G</code>.</li>
+          <li><strong><code>S</code> = Source (The Baseline):</strong> Where the moving charges start—connected to <code>3.3V</code> Power for PMOS, and <code>0V</code> Ground for NMOS.</li>
+          <li><strong><code>D</code> = Drain (The Output):</strong> Where the moving charges exit. Fun physical fact: the left and right silicon pockets are <strong>100% identical twins</strong>; they only earn the labels <code>S</code> and <code>D</code> based on which way charges flow once wired up.</li>
+        </ul>
+        <p>
+          That also decodes the scary acronyms once and for all: <strong><code>M-O-S</code></strong> literally describes the 3-layer vertical stack you just saw—<strong>M</strong>etal (<code>G</code>) &rarr; <strong>O</strong>xide (<code>SiO₂</code> quartz glass) &rarr; <strong>S</strong>emiconductor (Silicon). <strong>NMOS</strong> is N-channel MOS, <strong>PMOS</strong> is P-channel MOS, and <strong>CMOS</strong> simply means <strong>C</strong>omplementary MOS (pairing both together).
+        </p>
+
+        <figure class="visual-frame">
+          <div class="visual-stage">
+            <iframe class="visual-embed" src="../visuals/gds_magnet_movie.html" height="370" loading="lazy" title="G, S, and D inside NMOS and PMOS"></iframe>
+          </div>
+          <figcaption>
+            <span><strong>Figure 5.1:</strong> Watch how <code>G</code> (Gate / Input), <code>S</code> (Source / Baseline), and <code>D</code> (Drain / Output) work inside both NMOS and PMOS.</span>
+            <a class="open-raw" href="../visuals/gds_magnet_movie.html" target="_blank" rel="noopener">Open standalone &nearr;</a>
+          </figcaption>
+        </figure>
+
+        <h3>2. The "Open vs. Closed" Word Trap</h3>
+        <p>
+          In everyday English, an <em>open</em> door lets people walk through and a <em>closed</em> door blocks them. Electronics uses the exact opposite metaphor (think of a drawbridge):
+        </p>
+        <ul>
+          <li><strong>Closed switch = <span class="tag-flow">FLOWING</span></strong> (bridge down, wires touching, electricity passes through).</li>
+          <li><strong>Open circuit = <span class="tag-block">BLOCKED</span></strong> (air gap in the wire, electricity stops).</li>
+          <li><strong>Short circuit = DANGER</strong> (an unintended direct path from <code>3.3V</code> Power straight to <code>0V</code> Ground).</li>
+        </ul>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Transistor</th>
+                <th><code>S</code> (Baseline)</th>
+                <th><code>G</code> (Input)</th>
+                <th>Flow (<code>S</code> &harr; <code>D</code>)</th>
+                <th>Electrical Term</th>
+                <th><code>D</code> (Output)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>PMOS</strong></td>
+                <td><code>3.3V</code> Power</td>
+                <td><strong><code>0</code></strong> (<code>0V</code>)</td>
+                <td><span class="tag-flow">FLOWING</span></td>
+                <td>Closed switch <em>(connected)</em></td>
+                <td><strong><code>1</code></strong> (<code>3.3V</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>PMOS</strong></td>
+                <td><code>3.3V</code> Power</td>
+                <td><strong><code>1</code></strong> (<code>3.3V</code>)</td>
+                <td><span class="tag-block">BLOCKED</span></td>
+                <td>Open circuit <em>(disconnected)</em></td>
+                <td><em>(OFF)</em></td>
+              </tr>
+              <tr>
+                <td><strong>NMOS</strong></td>
+                <td><code>0V</code> Ground</td>
+                <td><strong><code>1</code></strong> (<code>3.3V</code>)</td>
+                <td><span class="tag-flow">FLOWING</span></td>
+                <td>Closed switch <em>(connected)</em></td>
+                <td><strong><code>0</code></strong> (<code>0V</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>NMOS</strong></td>
+                <td><code>0V</code> Ground</td>
+                <td><strong><code>0</code></strong> (<code>0V</code>)</td>
+                <td><span class="tag-block">BLOCKED</span></td>
+                <td>Open circuit <em>(disconnected)</em></td>
+                <td><em>(OFF)</em></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>3. Why PMOS Always Lives on Top (<code>3.3V</code>) and NMOS Always Lives on Bottom (<code>0V</code>)</h3>
+        <p>
+          Here is the single most helpful mnemonic in all of digital hardware:
+        </p>
+        <ul>
+          <li><strong><code>P = Pour (3.3V)</code>:</strong> PMOS pours charge cleanly all the way to <strong>100% (<code>3.3V</code> = strong <code>1</code>)</strong>, but if you put it on the bottom and ask it to drain a wire to <code>0V</code>, it chokes off early at <strong>~22% (<code>0.7V</code> = weak <code>0</code>)</strong>.</li>
+          <li><strong><code>N = Nothing (0V)</code>:</strong> NMOS drains charge cleanly all the way down to <strong>0% (<code>0.0V</code> = strong <code>0</code>)</strong>, but if you put it on top and ask it to fill a wire to <code>3.3V</code>, it chokes off early at <strong>~78% (<code>2.6V</code> = weak <code>1</code>)</strong>.</li>
+        </ul>
+        <p>
+          <strong>Why?</strong> To keep its bridge under the glass alive, a transistor needs roughly a <code>0.7V</code> difference between its Gate (<code>G</code>) and its Source (<code>S</code>). If you try to fill a wire to <code>3.3V</code> using NMOS, as the wire rises past <code>2.6V</code>, the difference between the <code>3.3V</code> Gate and the rising wire shrinks below <code>0.7V</code>—so the NMOS literally shuts itself off <code>0.7V</code> before the finish line!
+        </p>
+
+        <figure class="visual-frame">
+          <div class="visual-stage">
+            <iframe class="visual-embed" src="../visuals/pmos_nmos_cups_movie.html" height="390" loading="lazy" title="Why PMOS fills to 100% and NMOS empties to 0%"></iframe>
+          </div>
+          <figcaption>
+            <span><strong>Figure 5.2:</strong> <strong>P = Pour (<code>3.3V</code>)</strong> fills to 100% cleanly; <strong>N = Nothing (<code>0V</code>)</strong> empties to 0% cleanly. Swap them and both choke off <code>0.7V</code> short of the finish line!</span>
+            <a class="open-raw" href="../visuals/pmos_nmos_cups_movie.html" target="_blank" rel="noopener">Open standalone &nearr;</a>
+          </figcaption>
+        </figure>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- CHAPTER 6 -->
+      <!-- ================================================================= -->
+      <section class="chapter" id="ch6">
+        <div class="chapter-eyebrow">Chapter 06</div>
+        <h2>The Floating Wire Problem, Glass Cups &amp; the 2-Transistor CMOS Inverter</h2>
+
+        <p>
+          Now we are ready to build our very first logic gate: a <code>NOT</code> gate (Inverter) that flips <code>0 &rarr; 1</code> and <code>1 &rarr; 0</code>.
+        </p>
+        <p>
+          An immediate question pops up: <em>if PMOS turns ON when Input = <code>0</code> and outputs <code>1</code> (<code>3.3V</code>), why can't we build a <code>NOT</code> gate with just 1 PMOS transistor?</em>
+        </p>
+        <p>
+          Try it in your head. When Input = <code>0</code>, the PMOS is <strong>FLOWING (closed switch)</strong> and fills the output wire to <code>3.3V</code> (solid <code>1</code>). Now flip Input to <code>1</code>. The PMOS becomes <strong>BLOCKED (open circuit)</strong>—so what is the output wire connected to now? <strong>Nothing!</strong>
+        </p>
+        <p>
+          In hardware, an unconnected wire is called a <strong>floating wire</strong>, and it behaves like a haunted radio antenna:
+        </p>
+        <ul>
+          <li><strong>The Haunted Button:</strong> Wire a physical button between <code>3.3V</code> and an FPGA input pin with no pull-down path. Press it &rarr; rock-solid <code>1</code>. Release it &rarr; the pin floats in mid-air, picking up static electricity from your hand and 60 Hz hum from the room's wall wiring. Wave your hand near the board and the LED flickers randomly!</li>
+          <li><strong>Inside a Chip:</strong> With only 1 switch, trapped charge sits on the wire with nowhere to drain. (You <em>could</em> attach a permanent leak resistor to Ground, like 1970s NMOS chips did, but then whenever the top switch is ON, electricity leaks straight to Ground—boiling your battery!)</li>
+        </ul>
+
+        <figure class="visual-frame">
+          <div class="visual-stage">
+            <iframe class="visual-embed" src="../visuals/floating_wire_demo.html" height="230" loading="lazy" title="Floating Wire vs CMOS Interactive Demo"></iframe>
+          </div>
+          <figcaption>
+            <span><strong>Figure 6.1 (Interactive):</strong> Try <strong>1 Switch (Floating)</strong>, release the button, and click <strong>Wave Hand Near Wire</strong>. Then switch to <strong>2 Switches (CMOS)</strong> and watch the noise vanish completely.</span>
+            <a class="open-raw" href="../visuals/floating_wire_demo.html" target="_blank" rel="noopener">Open standalone &nearr;</a>
+          </figcaption>
+        </figure>
+
+        <h3>The CMOS Solution: 1 PMOS on Top + 1 NMOS on Bottom</h3>
+        <p>
+          Tie the Input wire to <strong>both</strong> Gates (<code>G</code>), and tie <strong>both</strong> Drains (<code>D</code>) together as the Output wire:
+        </p>
+        <ul>
+          <li><strong>Input = <code>0</code> (<code>0V</code>):</strong> Top PMOS is <span class="tag-flow">FLOWING (closed switch)</span>, Bottom NMOS is <span class="tag-block">BLOCKED (open circuit)</span> &rarr; <strong>Output = <code>1</code> (<code>3.3V</code>)</strong>, zero leak to Ground.</li>
+          <li><strong>Input = <code>1</code> (<code>3.3V</code>):</strong> Top PMOS is <span class="tag-block">BLOCKED (open circuit)</span>, Bottom NMOS is <span class="tag-flow">FLOWING (closed switch)</span> &rarr; <strong>Output = <code>0</code> (<code>0V</code>)</strong>, zero leak from Power.</li>
+        </ul>
+
+        <h3>The Glass-Cup Insight: Why Charge Flows <em>OUT</em> of the Output Wire on <code>1 &rarr; 0</code></h3>
+        <p>
+          Look closely at what happens when the input flips from <code>0V</code> to <code>3.3V</code>. Wait—why do charges flow <em>out of</em> the Output wire and downward into <code>0V</code> Ground? Shouldn't electricity always flow <em>to</em> the output?
+        </p>
+        <p>
+          No—and grasping this single picture unlocks all of chip physics! <strong>Think of every microscopic Output wire as a tiny glass cup</strong> (its electrical capacitance). The <strong>water level (voltage)</strong> inside the cup <em>is</em> the digital bit: <code>3.3V</code> = full cup = <code>1</code>; <code>0.0V</code> = empty cup = <code>0</code>.
+        </p>
+        <ul>
+          <li><strong>Switching Output <code>0 &rarr; 1</code> (Input = <code>0V</code>, PMOS FLOWING):</strong> To fill an empty cup, charge pours <strong>INTO</strong> the Output wire (<code>3.3V Power &rarr; PMOS &rarr; Output</code>). The instant the cup hits <code>3.3V</code>, flow stops!</li>
+          <li><strong>Switching Output <code>1 &rarr; 0</code> (Input = <code>3.3V</code>, NMOS FLOWING):</strong> To reset a full cup back to <code>0V</code>, the trapped charge sitting inside the Output wire <strong>must drain OUT</strong> of the wire and down into Ground (<code>Output &rarr; NMOS &rarr; 0V Ground</code>)! The instant the cup hits <code>0V</code>, flow stops!</li>
+        </ul>
+        <p>
+          Logic wires do <em>not</em> carry a constant river of electricity from left to right. They just fill up and drain out like billions of microscopic glass cups!
+        </p>
+
+        <figure class="visual-frame">
+          <div class="visual-stage">
+            <iframe class="visual-embed" src="../visuals/cmos_shared_io_valves.html" height="345" loading="lazy" title="Shared Input and Output Valves in CMOS"></iframe>
+          </div>
+          <figcaption>
+            <span><strong>Figure 6.2 (Interactive):</strong> Flip the shared Input (<code>G</code>) between <code>0V</code> and <code>3.3V</code>. Watch the top PMOS valve fill the Output cup to <code>3.3V</code>, and the bottom NMOS valve drain the Output cup down to <code>0V</code> Ground.</span>
+            <a class="open-raw" href="../visuals/cmos_shared_io_valves.html" target="_blank" rel="noopener">Open standalone &nearr;</a>
+          </figcaption>
+        </figure>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- CHAPTER 7 (FEATURED DEEP DIVE) -->
+      <!-- ================================================================= -->
+      <section class="featured-section" id="ch7">
+        <div class="featured-badge">Featured Deep-Dive &middot; Chapter 07</div>
+        <h2>Why Modern Laptops &amp; CPUs Get Hot: The Forbidden Middle Zone</h2>
+
+        <p>
+          Hold on. If CMOS has <em>zero</em> steady-state leak when Output = <code>1</code> and <em>zero</em> steady-state leak when Output = <code>0</code>… then <strong>why does a modern laptop CPU burn 100 Watts and spin up a jet-engine fan?</strong>
+        </p>
+        <p>
+          Because real transistors are not teleporters—they are gradual physical valves:
+        </p>
+        <ul>
+          <li>Bottom <strong>NMOS</strong> begins turning ON as soon as Gate voltage rises above <strong><code>~0.7V</code></strong>.</li>
+          <li>Top <strong>PMOS</strong> stays ON all the way up until Gate voltage reaches <strong><code>~2.6V</code></strong>.</li>
+        </ul>
+        <p>
+          Look at the overlap between <code>0.7V</code> and <code>2.6V</code>—worst right in the center at <strong><code>~1.65V</code></strong>. That overlap is the <strong>Forbidden Middle Zone</strong>. If an input wire ever sits near <code>1.65V</code>, <strong>BOTH the top PMOS and the bottom NMOS are FLOWING at the exact same time!</strong>
+        </p>
+        <p>
+          Electricity shoots straight from <code>3.3V</code> Power &rarr; through top PMOS &rarr; through bottom NMOS &rarr; straight into <code>0V</code> Ground. That direct Power-to-Ground blast is called <strong>shoot-through (short-circuit) current</strong>, and 100% of that energy turns directly into <strong>heat</strong>.
+        </p>
+
+        <figure class="visual-frame">
+          <div class="visual-stage">
+            <iframe class="visual-embed" src="../visuals/cmos_forbidden_zone.html" height="315" loading="lazy" title="CMOS Forbidden Middle Zone Interactive Simulation"></iframe>
+          </div>
+          <figcaption>
+            <span><strong>Figure 7.1 (Interactive):</strong> Drag the voltage slider slowly across <code>1.65V</code> (or click <strong>Play</strong>) and watch the Short-Circuit Heat meter spike while both valves open simultaneously.</span>
+            <a class="open-raw" href="../visuals/cmos_forbidden_zone.html" target="_blank" rel="noopener">Open standalone &nearr;</a>
+          </figcaption>
+        </figure>
+
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="stat-val">~1.65V</div>
+            <div class="stat-lbl">Peak of the Forbidden Middle Zone where both PMOS &amp; NMOS conduct at once.</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val">~10 ps</div>
+            <div class="stat-lbl">Brief crossing time (10 trillionths of a second) per voltage flip.</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val">4 GHz &times; 10B+</div>
+            <div class="stat-lbl">Billions of switches/sec &times; billions of transistors = 100+ Watts of heat!</div>
+          </div>
+        </div>
+
+        <p>
+          Here is the punchline that ties it all together:
+        </p>
+        <ul>
+          <li><strong>What CMOS solves (99.9% of the time):</strong> Because every gate slams its output cleanly to <code>0V</code> or <code>3.3V</code>, wires never <em>park</em> at <code>1.65V</code>. When a chip sits idle, shoot-through current drops to almost zero—which is why your smartphone can sleep in your pocket all day.</li>
+          <li><strong>What physics cannot escape:</strong> Voltage cannot teleport instantaneously from <code>0V</code> to <code>3.3V</code>! Every single time a bit flips <code>0 &rarr; 1</code> or <code>1 &rarr; 0</code>, the wire <em>must</em> pass through the <code>1.65V</code> Forbidden Middle Zone for roughly <strong>10 picoseconds</strong>. Do that brief shoot-through flash (plus filling and draining those tiny wire cups) <strong>4 billion times per second (4 GHz)</strong> across <strong>billions of transistors</strong>, and those picosecond sparks add up to a toaster sitting on your lap!</li>
+        </ul>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- CHAPTER 8 -->
+      <!-- ================================================================= -->
+      <section class="chapter" id="ch8">
+        <div class="chapter-eyebrow">Chapter 08</div>
+        <h2>The Clutch Rule: Deriving Every Logic Gate From Scratch</h2>
+
+        <p>
+          Once you know that <strong>PMOS lives on top (<code>3.3V</code>, FLOWING when <code>G = 0</code>)</strong> and <strong>NMOS lives on bottom (<code>0V</code>, FLOWING when <code>G = 1</code>)</strong>, you never have to memorize a single logic gate circuit diagram again. Every standard CMOS gate obeys one simple 3-step recipe—<strong>The Clutch Rule</strong>:
+        </p>
+
+        <div class="callout success">
+          <div class="callout-title">The Clutch 3-Rule CMOS Recipe</div>
+          <ol>
+            <li><strong>Design the bottom NMOS network first</strong> to decide when <code>Output</code> should drain to <code>0</code> (<code>0V</code>):
+              <ul>
+                <li><strong>Series = BOTH (<code>AND</code>)</strong> &rarr; both switches must be ON to drain to <code>0</code> &rarr; builds <strong><code>NAND</code></strong>.</li>
+                <li><strong>Parallel = AT LEAST ONE (<code>OR</code>)</strong> &rarr; either switch ON drains to <code>0</code> &rarr; builds <strong><code>NOR</code></strong>.</li>
+              </ul>
+            </li>
+            <li><strong>Make the top PMOS network the exact dual (opposite):</strong> If the bottom is <strong>Series</strong>, wire the top in <strong>Parallel</strong> (and vice versa). This mathematical duality guarantees top and bottom are <em>never</em> both FLOWING at the same time—zero static short circuits!</li>
+            <li><strong>Want the non-inverted gate (<code>AND</code>, <code>OR</code>)?</strong> Just bolt a 2-transistor <code>NOT</code> Inverter onto the output!</li>
+          </ol>
+        </div>
+
+        <h3>1. The <code>NOT</code> Gate (2 Transistors)</h3>
+        <p>
+          Our trusty 1 PMOS + 1 NMOS inverter from Chapter 6. One input, two transistors, exact flip.
+        </p>
+        <figure class="visual-frame">
+          <div class="visual-stage">
+            <iframe class="visual-embed" src="../visuals/gate_not_2t.html" height="290" loading="lazy" title="NOT Gate 2 Transistors"></iframe>
+          </div>
+          <figcaption>
+            <span><strong>Figure 8.1 (<code>NOT</code> — 2 Transistors):</strong> 1 PMOS on top + 1 NMOS on bottom.</span>
+            <a class="open-raw" href="../visuals/gate_not_2t.html" target="_blank" rel="noopener">Open standalone &nearr;</a>
+          </figcaption>
+        </figure>
+
+        <h3>2. The <code>NAND</code> Gate (4 Transistors) — All 4 Truth-Table Cases</h3>
+        <p>
+          Apply Rule 1 and Rule 2: put <strong>2 NMOS in Series</strong> on the bottom (<code>A</code>, <code>B</code>) and <strong>2 PMOS in Parallel</strong> on the top (<code>A</code>, <code>B</code>).
+        </p>
+        <p>
+          Now check all four possible input pairs one by one—no rushing. Notice that the bottom drain path ONLY opens when <strong>BOTH <code>A = 1</code> AND <code>B = 1</code></strong>, pulling Output to <code>0</code>. In all other three cases, at least one top PMOS pours <code>3.3V</code> (<code>1</code>)!
+        </p>
+
+        <div class="visual-stack">
+          <figure class="visual-frame">
+            <div class="visual-stage">
+              <iframe class="visual-embed" src="../visuals/nand_case_00.html" height="320" loading="lazy" title="NAND Case A=0, B=0"></iframe>
+            </div>
+            <figcaption>
+              <span><strong>Figure 8.2 (<code>NAND</code> Row 1 — <code>A=0, B=0</code>):</strong> Both top PMOS FLOWING, both bottom NMOS BLOCKED &rarr; <strong>Out = <code>1</code> (<code>3.3V</code>)</strong>.</span>
+              <a class="open-raw" href="../visuals/nand_case_00.html" target="_blank" rel="noopener">Open standalone &nearr;</a>
+            </figcaption>
+          </figure>
+
+          <figure class="visual-frame">
+            <div class="visual-stage">
+              <iframe class="visual-embed" src="../visuals/nand_case_01.html" height="320" loading="lazy" title="NAND Case A=0, B=1"></iframe>
+            </div>
+            <figcaption>
+              <span><strong>Figure 8.3 (<code>NAND</code> Row 2 — <code>A=0, B=1</code>):</strong> Left top PMOS pours <code>3.3V</code>; bottom series chain is broken at <code>A</code> &rarr; <strong>Out = <code>1</code> (<code>3.3V</code>)</strong>.</span>
+              <a class="open-raw" href="../visuals/nand_case_01.html" target="_blank" rel="noopener">Open standalone &nearr;</a>
+            </figcaption>
+          </figure>
+
+          <figure class="visual-frame">
+            <div class="visual-stage">
+              <iframe class="visual-embed" src="../visuals/nand_case_10.html" height="320" loading="lazy" title="NAND Case A=1, B=0"></iframe>
+            </div>
+            <figcaption>
+              <span><strong>Figure 8.4 (<code>NAND</code> Row 3 — <code>A=1, B=0</code>):</strong> Right top PMOS pours <code>3.3V</code>; bottom series chain is broken at <code>B</code> &rarr; <strong>Out = <code>1</code> (<code>3.3V</code>)</strong>.</span>
+              <a class="open-raw" href="../visuals/nand_case_10.html" target="_blank" rel="noopener">Open standalone &nearr;</a>
+            </figcaption>
+          </figure>
+
+          <figure class="visual-frame">
+            <div class="visual-stage">
+              <iframe class="visual-embed" src="../visuals/nand_case_11.html" height="320" loading="lazy" title="NAND Case A=1, B=1"></iframe>
+            </div>
+            <figcaption>
+              <span><strong>Figure 8.5 (<code>NAND</code> Row 4 — <code>A=1, B=1</code>):</strong> Both top PMOS BLOCKED; BOTH bottom NMOS FLOWING in series &rarr; drains to <strong>Out = <code>0</code> (<code>0V</code>)</strong>!</span>
+              <a class="open-raw" href="../visuals/nand_case_11.html" target="_blank" rel="noopener">Open standalone &nearr;</a>
+            </figcaption>
+          </figure>
+        </div>
+
+        <h3>3. The <code>NOR</code> Gate (4 Transistors)</h3>
+        <p>
+          Now flip Series and Parallel: wire <strong>2 NMOS in Parallel</strong> on the bottom (so <em>at least one</em> <code>1</code> drains Output to <code>0</code>) and <strong>2 PMOS in Series</strong> on top (so Output only gets <code>3.3V</code> when <em>both</em> <code>A = 0</code> and <code>B = 0</code>). That gives you <strong><code>NOR</code></strong> in 4 transistors.
+        </p>
+
+        <figure class="visual-frame">
+          <div class="visual-stage">
+            <iframe class="visual-embed" src="../visuals/gate_nor_4t.html" height="320" loading="lazy" title="NOR Gate 4 Transistors"></iframe>
+          </div>
+          <figcaption>
+            <span><strong>Figure 8.6 (<code>NOR</code> — 4 Transistors):</strong> 2 PMOS in Series on top + 2 NMOS in Parallel on bottom. Output is <code>1</code> only when <code>A=0, B=0</code>.</span>
+            <a class="open-raw" href="../visuals/gate_nor_4t.html" target="_blank" rel="noopener">Open standalone &nearr;</a>
+          </figcaption>
+        </figure>
+
+        <h3>4. Why <code>AND</code> and <code>OR</code> Need 6 Transistors (Instead of 4!)</h3>
+        <p>
+          Here is one of the coolest "aha!" moments in chip design. If you are a software engineer, you naturally think <code>AND</code> and <code>OR</code> are the primitive gates and <code>NAND</code> / <code>NOR</code> are weird inverted extras. In real silicon, it is the <strong>exact opposite</strong>!
+        </p>
+        <p>
+          Look back at Figures 8.2–8.5: when we stacked 2 NMOS in series on the bottom and 2 PMOS in parallel on top, the truth table came out <code>(0,0)&rarr;1, (0,1)&rarr;1, (1,0)&rarr;1, (1,1)&rarr;0</code>—that is <strong><code>NAND</code></strong>, not <code>AND</code>! We cannot simply move the 2 NMOS switches to the top rail to get <code>AND</code> directly, because remember Chapter 5: NMOS on top chokes off at 78% (<code>2.6V</code>).
+        </p>
+        <p>
+          So how does silicon build a real <code>AND</code> gate? It builds a 4-transistor <strong><code>NAND</code></strong> and glues a 2-transistor <strong><code>NOT</code></strong> inverter directly onto its output: <strong><code>4 + 2 = 6</code> transistors!</strong> And <code>OR</code> does the exact same thing: <strong><code>NOR</code> (4) + <code>NOT</code> (2) = 6 transistors!</strong>
+        </p>
+
+        <div class="visual-stack">
+          <figure class="visual-frame">
+            <div class="visual-stage">
+              <iframe class="visual-embed" src="../visuals/and_case_11.html" height="320" loading="lazy" title="AND Gate 6 Transistors Case 1,1"></iframe>
+            </div>
+            <figcaption>
+              <span><strong>Figure 8.7 (<code>AND</code> — 6 Transistors, showing <code>A=1, B=1</code>):</strong> Stage 1 (<code>NAND</code>, 4T) drains its middle wire to <code>0V</code>; Stage 2 (<code>NOT</code>, 2T) flips that <code>0V</code> cleanly into <strong>Out = <code>1</code> (<code>3.3V</code>)</strong>.</span>
+              <a class="open-raw" href="../visuals/and_case_11.html" target="_blank" rel="noopener">Open standalone &nearr;</a>
+            </figcaption>
+          </figure>
+
+          <figure class="visual-frame">
+            <div class="visual-stage">
+              <iframe class="visual-embed" src="../visuals/gate_or_6t.html" height="320" loading="lazy" title="OR Gate 6 Transistors"></iframe>
+            </div>
+            <figcaption>
+              <span><strong>Figure 8.8 (<code>OR</code> — 6 Transistors):</strong> 4-transistor <code>NOR</code> followed by a 2-transistor <code>NOT</code> inverter.</span>
+              <a class="open-raw" href="../visuals/gate_or_6t.html" target="_blank" rel="noopener">Open standalone &nearr;</a>
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Logic Gate</th>
+                <th>Inputs</th>
+                <th>CMOS Transistors</th>
+                <th>How It Is Built</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong><code>NOT</code> (Inverter)</strong></td>
+                <td>1</td>
+                <td><strong>2</strong></td>
+                <td>1 PMOS (top) + 1 NMOS (bottom)</td>
+              </tr>
+              <tr>
+                <td><strong><code>NAND</code></strong></td>
+                <td>2</td>
+                <td><strong>4</strong></td>
+                <td>2 PMOS parallel (top) + 2 NMOS series (bottom)</td>
+              </tr>
+              <tr>
+                <td><strong><code>NOR</code></strong></td>
+                <td>2</td>
+                <td><strong>4</strong></td>
+                <td>2 PMOS series (top) + 2 NMOS parallel (bottom)</td>
+              </tr>
+              <tr>
+                <td><strong><code>AND</code></strong></td>
+                <td>2</td>
+                <td><strong>6</strong></td>
+                <td><code>NAND</code> (4T) + <code>NOT</code> Inverter (2T)</td>
+              </tr>
+              <tr>
+                <td><strong><code>OR</code></strong></td>
+                <td>2</td>
+                <td><strong>6</strong></td>
+                <td><code>NOR</code> (4T) + <code>NOT</code> Inverter (2T)</td>
+              </tr>
+              <tr>
+                <td><strong><code>XOR</code></strong></td>
+                <td>2</td>
+                <td><strong>12</strong> <em>(8–12)</em></td>
+                <td>2 Inverters (<code>!A</code>, <code>!B</code> = 4T) + 4-lane CMOS switch network (8T)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- CHAPTER 9 -->
+      <!-- ================================================================= -->
+      <section class="chapter" id="ch9">
+        <div class="chapter-eyebrow">Chapter 09</div>
+        <h2>The Final Boss: Deriving <code>XOR</code> (12 Transistors) From Scratch</h2>
+
+        <p>
+          If <code>NAND</code> and <code>NOR</code> only take 4 transistors, why does <strong><code>XOR</code></strong> ("output <code>1</code> when <code>A</code> and <code>B</code> are <em>different</em>; output <code>0</code> when they are the <em>same</em>") look so intimidating with <strong>12 transistors</strong>?
+        </p>
+        <p>
+          The secret is that <code>XOR</code> doesn't use a single new trick—it is just our exact <strong>Series = BOTH (<code>AND</code>) / Parallel = AT LEAST ONE (<code>OR</code>)</strong> rule applied twice!
+        </p>
+
+        <h3>Step 1: Why Does <code>XOR</code> Need 2 Inverters (<code>!A</code> and <code>!B</code>) Right at the Start?</h3>
+        <p>
+          Ask the bottom NMOS network to drain Output to <code>0</code> whenever the inputs are the <strong>SAME</strong>: that means either <code>(A=1 AND B=1)</code> <strong>OR</strong> <code>(A=0 AND B=0)</code>.
+        </p>
+        <p>
+          Detecting <code>A=1 AND B=1</code> is easy—just put <code>NMOS(A)</code> and <code>NMOS(B)</code> in series. But wait: <strong>bottom NMOS ONLY turns ON when its Gate = <code>1</code>!</strong> How on earth can an NMOS detect <code>A=0 AND B=0</code>?
+        </p>
+        <p>
+          It can't directly! So we feed <code>A</code> and <code>B</code> through two 2-transistor <code>NOT</code> Inverters first to create flipped wires <strong><code>!A</code></strong> and <strong><code>!B</code></strong>. Now, when <code>A=0, B=0</code>, the flipped wires become <code>!A=1, !B=1</code>—and NMOS lights right up! (Even better, those exact same <code>!A</code> and <code>!B</code> wires let the top PMOS network detect <code>1</code>s by flipping them into <code>0</code>s.)
+        </p>
+
+        <figure class="visual-frame">
+          <div class="visual-stage">
+            <iframe class="visual-embed" src="../visuals/xor_why_inverters.html" height="320" loading="lazy" title="Why XOR Needs 2 Inverters"></iframe>
+          </div>
+          <figcaption>
+            <span><strong>Figure 9.1:</strong> Two 2-transistor <code>NOT</code> gates (<code>4T</code> total) create <code>!A</code> and <code>!B</code> so bottom NMOS can detect <code>0</code>s and top PMOS can detect <code>1</code>s.</span>
+            <a class="open-raw" href="../visuals/xor_why_inverters.html" target="_blank" rel="noopener">Open standalone &nearr;</a>
+          </figcaption>
+        </figure>
+
+        <h3>Step 2: Assembling the 4 Lanes (8 More Transistors &rarr; 12 Total)</h3>
+        <p>
+          Now snap the 4 lanes together using the exact Clutch Rule:
+        </p>
+        <ul>
+          <li><strong>Bottom NMOS (drains to <code>0</code> when SAME = <code>(0,0) OR (1,1)</code>):</strong>
+            <ul>
+              <li><strong>Lane 1 (Series):</strong> <code>NMOS(!A)</code> + <code>NMOS(!B)</code> &rarr; detects <code>A=0 AND B=0</code></li>
+              <li><strong>Lane 2 (Series):</strong> <code>NMOS(A)</code> + <code>NMOS(B)</code> &rarr; detects <code>A=1 AND B=1</code></li>
+              <li>Placed <strong>in Parallel</strong> so <em>at least one</em> matching lane drains Output to <code>0V</code>! <em>(4 transistors)</em></li>
+            </ul>
+          </li>
+          <li><strong>Top PMOS (pours <code>3.3V</code> when DIFFERENT = <code>(0,1) OR (1,0)</code>):</strong>
+            <ul>
+              <li><strong>Lane 1 (Series):</strong> <code>PMOS(A)</code> + <code>PMOS(!B)</code> &rarr; detects <code>A=0 AND B=1</code></li>
+              <li><strong>Lane 2 (Series):</strong> <code>PMOS(!A)</code> + <code>PMOS(B)</code> &rarr; detects <code>A=1 AND B=0</code></li>
+              <li>Placed <strong>in Parallel</strong> so <em>at least one</em> differing lane pours <code>3.3V</code> to Output! <em>(4 transistors)</em></li>
+            </ul>
+          </li>
+        </ul>
+        <p>
+          Add them up: <code>4T</code> (2 inverters) + <code>4T</code> (bottom NMOS) + <code>4T</code> (top PMOS) = <strong>12 transistors</strong>. And for every possible input pair, <strong>exactly 1 of the 4 lanes is FLOWING</strong> while the other 3 are completely BLOCKED!
+        </p>
+
+        <div class="visual-stack">
+          <figure class="visual-frame">
+            <div class="visual-stage">
+              <iframe class="visual-embed" src="../visuals/xor_step_by_step.html" height="375" loading="lazy" title="Build XOR Step by Step"></iframe>
+            </div>
+            <figcaption>
+              <span><strong>Figure 9.2 (Interactive):</strong> Click through Steps 1 to 4 to watch the 12-transistor <code>XOR</code> gate assemble piece by piece.</span>
+              <a class="open-raw" href="../visuals/xor_step_by_step.html" target="_blank" rel="noopener">Open standalone &nearr;</a>
+            </figcaption>
+          </figure>
+
+          <figure class="visual-frame">
+            <div class="visual-stage">
+              <iframe class="visual-embed" src="../visuals/xor_lego_build.html" height="400" loading="lazy" title="XOR 4 Lanes Interactive Explorer"></iframe>
+            </div>
+            <figcaption>
+              <span><strong>Figure 9.3 (Interactive):</strong> Click any of the 4 input rows (<code>0,0</code>, <code>0,1</code>, <code>1,0</code>, <code>1,1</code>) and verify that exactly 1 of the 4 lanes wins every single time.</span>
+              <a class="open-raw" href="../visuals/xor_lego_build.html" target="_blank" rel="noopener">Open standalone &nearr;</a>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- CHAPTER 10 -->
+      <!-- ================================================================= -->
+      <section class="chapter" id="ch10">
+        <div class="chapter-eyebrow">Chapter 10</div>
+        <h2>Closing the Loop: From 12-Transistor Gates to Your First Real Verilog Chip</h2>
+
+        <p>
+          We started with beach sand. We now have <code>NOT</code>, <code>NAND</code>, <code>NOR</code>, <code>AND</code>, <code>OR</code>, and <code>XOR</code> built out of real Phosphorus and Boron silicon. So how does a single line of code—<code>a + b</code>—turn into those gates?
+        </p>
+
+        <h3>How Addition Turns Into 2 Gates (The Half Adder)</h3>
+        <p>
+          Add two single binary bits (<code>A + B</code>) and write down all four outcomes:
+        </p>
+        <ul>
+          <li><code>0 + 0 = 00</code> &rarr; <code>Carry = 0, Sum = 0</code></li>
+          <li><code>0 + 1 = 01</code> &rarr; <code>Carry = 0, Sum = 1</code></li>
+          <li><code>1 + 0 = 01</code> &rarr; <code>Carry = 0, Sum = 1</code></li>
+          <li><code>1 + 1 = 10</code> &rarr; <code>Carry = 1, Sum = 0</code></li>
+        </ul>
+        <p>
+          Stare at those two output columns for three seconds:
+        </p>
+        <ul>
+          <li><strong><code>Sum</code></strong> is <code>1</code> only when <code>A</code> and <code>B</code> are <em>different</em> &rarr; literally <strong>1 <code>XOR</code> gate</strong> (<code>A ^ B</code>)!</li>
+          <li><strong><code>Carry</code></strong> is <code>1</code> only when <em>both</em> <code>A</code> and <code>B</code> are <code>1</code> &rarr; literally <strong>1 <code>AND</code> gate</strong> (<code>A &amp; B</code>)!</li>
+        </ul>
+        <p>
+          Those two gates—18 transistors total—form a <strong>1-Bit Half Adder</strong>. Chain 4 adders together and silicon can add any two 4-bit numbers!
+        </p>
+
+        <figure class="visual-frame">
+          <div class="visual-stage">
+            <iframe class="visual-embed" src="../visuals/half_adder_explorer.html" height="260" loading="lazy" title="1-Bit Half Adder Explorer"></iframe>
+          </div>
+          <figcaption>
+            <span><strong>Figure 10.1 (Interactive):</strong> Click <strong>Input A</strong> and <strong>Input B</strong> to watch 1 <code>XOR</code> gate and 1 <code>AND</code> gate perform real binary addition.</span>
+            <a class="open-raw" href="../visuals/half_adder_explorer.html" target="_blank" rel="noopener">Open standalone &nearr;</a>
+          </figcaption>
+        </figure>
+
+        <h3>Writing Real Hardware: <code>src/my_first_chip.v</code></h3>
+        <p>
+          In software (Python, JavaScript, C), code runs one line at a time on a CPU. In <strong>Verilog</strong> (a Hardware Description Language), you have to make one big mental shift: <strong>Verilog is not a sequence of instructions—it is a physical blueprint of wires and logic gates that all exist simultaneously.</strong>
+        </p>
+        <p>
+          Here is the entire source code of our real 4-bit Mini ALU (Arithmetic Logic Unit) in <code>src/my_first_chip.v</code>:
+        </p>
+
+<pre><code><span class="tok-kw">module</span> <span class="tok-fn">my_first_chip</span> (
+    <span class="tok-kw">input  wire</span> [<span class="tok-num">3</span>:<span class="tok-num">0</span>] a,       <span class="tok-cm">// 4 input pins (0..15)</span>
+    <span class="tok-kw">input  wire</span> [<span class="tok-num">3</span>:<span class="tok-num">0</span>] b,       <span class="tok-cm">// 4 input pins (0..15)</span>
+    <span class="tok-kw">input  wire</span> [<span class="tok-num">1</span>:<span class="tok-num">0</span>] op,      <span class="tok-cm">// 2 mode-select pins</span>
+    <span class="tok-kw">output reg</span>  [<span class="tok-num">3</span>:<span class="tok-num">0</span>] result,  <span class="tok-cm">// 4 output pins (LEDs)</span>
+    <span class="tok-kw">output reg</span>        carry    <span class="tok-cm">// 1 overflow/borrow LED</span>
+);
+    <span class="tok-kw">always</span> @(*) <span class="tok-kw">begin</span>
+        result = <span class="tok-num">4'b0000</span>;
+        carry  = <span class="tok-num">1'b0</span>;
+        <span class="tok-kw">case</span> (op)
+            <span class="tok-num">2'b00</span>: {carry, result} = {<span class="tok-num">1'b0</span>, a} + {<span class="tok-num">1'b0</span>, b}; <span class="tok-cm">// ADD</span>
+            <span class="tok-num">2'b01</span>: {carry, result} = {<span class="tok-num">1'b0</span>, a} - {<span class="tok-num">1'b0</span>, b}; <span class="tok-cm">// SUB</span>
+            <span class="tok-num">2'b10</span>: result          = a &amp; b;                 <span class="tok-cm">// AND</span>
+            <span class="tok-num">2'b11</span>: result          = a ^ b;                 <span class="tok-cm">// XOR</span>
+        <span class="tok-kw">endcase</span>
+    <span class="tok-kw">end</span>
+<span class="tok-kw">endmodule</span></code></pre>
+
+        <h3>Pins Outside &ne; Gates Inside</h3>
+        <p>
+          Count the ports at the top of that module: <code>4 + 4 + 2 = 10</code> input switches and <code>4 + 1 = 5</code> output LEDs—<strong>15 external pins</strong> total. Does that mean there are 15 logic gates inside?
+        </p>
+        <p>
+          Not even close! When we run real open-source <strong>Chip CAD / EDA</strong> software (<strong>Yosys</strong>) on those 20 lines of Verilog, it chains 4-bit adders, constructs a subtractor, wires parallel <code>AND</code> and <code>XOR</code> banks, builds a switchboard (multiplexer) for <code>case (op)</code>, and simplifies everything using Boolean algebra into:
+        </p>
+
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="stat-val">15 Pins</div>
+            <div class="stat-lbl">Metal legs on the outside (10 input switches + 5 output LEDs).</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val">67 Gates</div>
+            <div class="stat-lbl"><code>30 AND</code>, <code>20 OR</code>, <code>9 XOR</code>, <code>7 NOT</code>, <code>1 MUX</code> synthesized by Yosys.</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val">~350 Transistors</div>
+            <div class="stat-lbl">Or just <strong>21 LUT4 + 8 Carry cells (0.27%)</strong> on a Lattice <code>iCE40</code> FPGA!</div>
+          </div>
+        </div>
+
+        <figure class="visual-frame">
+          <div class="visual-stage">
+            <iframe class="visual-embed" src="../visuals/chip_playground.html" height="285" loading="lazy" title="my_first_chip Live Pin Simulator"></iframe>
+          </div>
+          <figcaption>
+            <span><strong>Figure 10.2 (Interactive):</strong> Toggle the binary pins on <code>a[3:0]</code> and <code>b[3:0]</code> and switch between <code>ADD</code>, <code>SUB</code>, <code>AND</code>, and <code>XOR</code> to run our real 4-bit chip live!</span>
+            <a class="open-raw" href="../visuals/chip_playground.html" target="_blank" rel="noopener">Open standalone &nearr;</a>
+          </figcaption>
+        </figure>
+
+        <div class="callout">
+          <div class="callout-title">How Your Verilog Becomes Real Hardware (The 3 Layers of CAD)</div>
+          <ul>
+            <li><strong>Chip CAD / EDA:</strong> Tools like <strong>Yosys</strong>, <strong>nextpnr</strong>, and <strong>OpenLane</strong> compile Verilog into real gates, place them on a silicon grid, and route nanoscale wires without short circuits—producing an FPGA <strong>bitstream</strong> or a foundry <strong>GDSII</strong> layout file.</li>
+            <li><strong>PCB CAD (KiCad, EasyEDA):</strong> Designs the fiberglass circuit board and copper traces connecting your chip to USB-C, power, buttons, and LEDs.</li>
+            <li><strong>3D Mechanical CAD (Onshape, Fusion 360):</strong> Designs the physical enclosure around the board.</li>
+          </ul>
+          <p style="margin-top:0.65rem;">
+            Want to hold your own Verilog in your hands? Load <code>my_first_chip.v</code> onto a beginner open-source FPGA board (like an <strong>Alchitry Cu V2</strong> or <strong>Sipeed Tang Nano 20K</strong>)—or submit your design to <strong>Tiny Tapeout</strong> to have those exact Phosphorus and Boron transistors etched onto a real foundry silicon wafer!
+          </p>
+        </div>
+
+        <h3>The Full Stack, in One Breath</h3>
+        <p>
+          Next time you type <code>3 + 5</code> and your laptop answers <code>8</code> while the fan softly whispers on your desk, you can now picture every single layer underneath your fingertips:
+        </p>
+        <p>
+          One unbroken crystal of <strong>Silicon (<code>14/4</code>)</strong>, selectively doped with <strong>Phosphorus (<code>15/5</code>, extra <code>&minus;</code> electrons)</strong> and <strong>Boron (<code>5/3</code>, hopping <code>+</code> empty seats)</strong>, topped with <strong>Quartz Glass (<code>SiO₂</code>)</strong>; back-to-back border walls bridged by an electric field to form <strong>NMOS (<code>N = Nothing, 0V</code>)</strong> and <strong>PMOS (<code>P = Pour, 3.3V</code>)</strong>; paired in <strong>CMOS</strong> to fill and drain microscopic glass-cup wires while crossing the <strong><code>1.65V</code> Forbidden Middle Zone</strong> for 10 picoseconds at a time; assembled by the <strong>Clutch Rule</strong> into 67 logic gates; and described in 20 lines of Verilog.
+        </p>
+        <p>
+          Nothing in that chain is magic anymore. It is just atoms, magnets, and clever plumbing—repeated twenty billion times.
+        </p>
+      </section>
+
+      <footer class="blog-footer">
+        <div>
+          Built from the complete learning notes in <a href="../STUDY_GUIDE.md"><code>STUDY_GUIDE.md</code></a> &amp; Verilog in <a href="../src/my_first_chip.v"><code>src/my_first_chip.v</code></a>.
+        </div>
+        <div>
+          <a href="#top">Back to top &uarr;</a>
+        </div>
+      </footer>
+    </article>
+  </div>
+
+  <script>
+    (function () {
+      const THEMES = {
+        light: {
+          '--background': '#ffffff',
+          '--card': '#f5f4f0',
+          '--card-border': '#e4e1da',
+          '--border': '#d0ccc2',
+          '--foreground': '#1c1917',
+          '--muted-foreground': '#57534e',
+          '--primary': '#2563eb',
+          '--primary-foreground': '#ffffff',
+          '--success': '#15803d',
+          '--warning': '#d97706',
+          '--error': '#dc2626',
+          '--destructive': '#dc2626'
+        },
+        dark: {
+          '--background': '#11151d',
+          '--card': '#181e29',
+          '--card-border': '#283142',
+          '--border': '#39455c',
+          '--foreground': '#f1f5f9',
+          '--muted-foreground': '#94a3b8',
+          '--primary': '#60a5fa',
+          '--primary-foreground': '#0b101b',
+          '--success': '#34d399',
+          '--warning': '#fbbf24',
+          '--error': '#f87171',
+          '--destructive': '#f87171'
+        }
+      };
+
+      const root = document.documentElement;
+      const toggleBtn = document.getElementById('theme-toggle');
+      const themeIcon = document.getElementById('theme-icon');
+      const themeLabel = document.getElementById('theme-label');
+      const iframes = Array.from(document.querySelectorAll('iframe.visual-embed'));
+
+      function getCurrentTheme() {
+        return root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      }
+
+      function applyThemeToIframe(iframe, themeName) {
+        const figure = iframe.closest('figure.visual-frame');
+        try {
+          const doc = iframe.contentDocument;
+          const win = iframe.contentWindow;
+          if (!doc || !doc.documentElement) return;
+
+          const vars = THEMES[themeName] || THEMES.light;
+          const style = doc.documentElement.style;
+          for (const [k, v] of Object.entries(vars)) {
+            style.setProperty(k, v);
+          }
+          if (doc.body) {
+            doc.body.style.background = 'transparent';
+            doc.body.style.color = vars['--foreground'];
+          }
+          if (figure) figure.classList.remove('sandboxed-dark');
+          if (win) win.dispatchEvent(new Event('themechange'));
+        } catch (err) {
+          // Cross-origin (e.g. file:// protocol in strict browsers):
+          // Keep figure surface matched to the visuals' built-in dark canvas fallback.
+          if (figure) figure.classList.add('sandboxed-dark');
+        }
+      }
+
+      function resizeIframe(iframe) {
+        try {
+          const doc = iframe.contentDocument;
+          if (!doc || !doc.body) return;
+          const h = Math.max(
+            doc.body.scrollHeight,
+            doc.documentElement.scrollHeight
+          );
+          if (h > 80) {
+            iframe.style.height = (h + 6) + 'px';
+          }
+        } catch (err) {
+          // Retain crisp explicit height attribute on file://
+        }
+      }
+
+      function attachIframeHooks(iframe) {
+        const sync = () => {
+          applyThemeToIframe(iframe, getCurrentTheme());
+          resizeIframe(iframe);
+          // Second pass after Tailwind CDN / fonts settle
+          setTimeout(() => {
+            applyThemeToIframe(iframe, getCurrentTheme());
+            resizeIframe(iframe);
+          }, 350);
+          setTimeout(() => resizeIframe(iframe), 1100);
+
+          try {
+            const doc = iframe.contentDocument;
+            if (doc && doc.body && typeof ResizeObserver !== 'undefined' && !iframe._roAttached) {
+              iframe._roAttached = true;
+              const ro = new ResizeObserver(() => resizeIframe(iframe));
+              ro.observe(doc.body);
+            }
+          } catch (err) {
+            // Ignore cross-origin
+          }
+        };
+
+        iframe.addEventListener('load', sync);
+        if (iframe.contentDocument && iframe.contentDocument.readyState === 'complete') {
+          sync();
+        }
+      }
+
+      function setTheme(themeName, persist) {
+        root.setAttribute('data-theme', themeName);
+        if (themeName === 'dark') {
+          themeIcon.textContent = '☾';
+          themeLabel.textContent = 'Dark';
+        } else {
+          themeIcon.textContent = '☀';
+          themeLabel.textContent = 'Light';
+        }
+        if (persist) {
+          try { localStorage.setItem('sand-to-silicon-theme', themeName); } catch (e) {}
+        }
+        iframes.forEach((f) => applyThemeToIframe(f, themeName));
+      }
+
+      // Initialize theme from saved preference or OS setting
+      let initial = 'light';
+      try {
+        const saved = localStorage.getItem('sand-to-silicon-theme');
+        if (saved === 'dark' || saved === 'light') {
+          initial = saved;
+        } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          initial = 'dark';
+        }
+      } catch (e) {}
+      setTheme(initial, false);
+
+      toggleBtn.addEventListener('click', () => {
+        setTheme(getCurrentTheme() === 'dark' ? 'light' : 'dark', true);
+      });
+
+      iframes.forEach(attachIframeHooks);
+
+      // Clone TOC links into mobile TOC drawer
+      const desktopList = document.getElementById('desktop-toc-list');
+      const mobileList = document.getElementById('mobile-toc-list');
+      const mobileBtn = document.getElementById('mobile-toc-btn');
+      const mobilePanel = document.getElementById('mobile-toc');
+      if (desktopList && mobileList) {
+        mobileList.innerHTML = desktopList.innerHTML;
+        mobileList.querySelectorAll('a').forEach((a) => {
+          a.addEventListener('click', () => {
+            mobilePanel.classList.remove('open');
+            mobileBtn.setAttribute('aria-expanded', 'false');
+          });
+        });
+      }
+      if (mobileBtn && mobilePanel) {
+        mobileBtn.addEventListener('click', () => {
+          const isOpen = mobilePanel.classList.toggle('open');
+          mobileBtn.setAttribute('aria-expanded', String(isOpen));
+        });
+      }
+
+      // Active chapter tracking in sticky TOC
+      const sections = Array.from(document.querySelectorAll('section[id^="ch"]'));
+      const tocLinks = Array.from(document.querySelectorAll('#desktop-toc-list a'));
+      const linkById = new Map(tocLinks.map((a) => [a.getAttribute('href').slice(1), a]));
+
+      function setActiveChapter(id) {
+        tocLinks.forEach((a) => a.classList.remove('active'));
+        const active = linkById.get(id);
+        if (active) active.classList.add('active');
+      }
+
+      if ('IntersectionObserver' in window && sections.length) {
+        const io = new IntersectionObserver(
+          (entries) => {
+            const visible = entries
+              .filter((e) => e.isIntersecting)
+              .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+            if (visible.length) {
+              setActiveChapter(visible[0].target.id);
+            }
+          },
+          { rootMargin: '-12% 0px -70% 0px', threshold: 0 }
+        );
+        sections.forEach((s) => io.observe(s));
+        setActiveChapter(sections[0].id);
+      }
+
+      // Reading progress bar
+      const progressBar = document.getElementById('progress-bar');
+      function updateProgress() {
+        const docH = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docH > 0 ? Math.min(100, Math.max(0, (window.scrollY / docH) * 100)) : 0;
+        progressBar.style.width = pct.toFixed(1) + '%';
+      }
+      window.addEventListener('scroll', updateProgress, { passive: true });
+      window.addEventListener('resize', updateProgress);
+      updateProgress();
+    })();
+  </script>
+</body>
+</html>

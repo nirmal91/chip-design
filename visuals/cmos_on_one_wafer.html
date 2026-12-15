@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2 min-w-0">
+    <div class="pb-1.5 border-b border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+      <span class="font-semibold text-[var(--foreground)]">Real Silicon Cross-Section: NMOS & PMOS Built Side-by-Side on ONE Wafer</span>
+      <span class="font-mono text-[var(--muted-foreground)]">Blue = Phosphorus (N) · Green = Boron (P)</span>
+    </div>
+
+    <div class="w-full overflow-x-auto">
+      <svg viewBox="0 0 600 218" class="w-full max-w-[600px] mx-auto block" role="img" aria-label="CMOS inverter cross section on a single silicon wafer">
+        <!-- External top wiring: 0V Ground, Input (G), Output (D), 3.3V Power -->
+        <!-- 0V Ground rail left -->
+        <text x="64" y="16" text-anchor="middle" fill="var(--primary)" font-size="12" font-family="monospace" font-weight="700">0V Ground</text>
+        <line x1="64" y1="22" x2="64" y2="96" stroke="var(--primary)" stroke-width="2.5"/>
+
+        <!-- Shared Input Wire (connects BOTH Gates G!) -->
+        <text x="300" y="16" text-anchor="middle" fill="var(--warning)" font-size="12" font-family="monospace" font-weight="700">Shared Input (G)</text>
+        <line x1="150" y1="26" x2="450" y2="26" stroke="var(--warning)" stroke-width="2.5"/>
+        <line x1="150" y1="26" x2="150" y2="70" stroke="var(--warning)" stroke-width="2.5"/>
+        <line x1="450" y1="26" x2="450" y2="70" stroke="var(--warning)" stroke-width="2.5"/>
+
+        <!-- Shared Output Wire (connects BOTH Drains D!) -->
+        <text x="300" y="50" text-anchor="middle" fill="var(--foreground)" font-size="12" font-family="monospace" font-weight="700">Shared Output (D)</text>
+        <line x1="236" y1="58" x2="364" y2="58" stroke="var(--foreground)" stroke-width="2.5"/>
+        <line x1="236" y1="58" x2="236" y2="96" stroke="var(--foreground)" stroke-width="2.5"/>
+        <line x1="364" y1="58" x2="364" y2="96" stroke="var(--foreground)" stroke-width="2.5"/>
+
+        <!-- 3.3V Power rail right -->
+        <text x="536" y="16" text-anchor="middle" fill="var(--success)" font-size="12" font-family="monospace" font-weight="700">3.3V Power</text>
+        <line x1="536" y1="22" x2="536" y2="96" stroke="var(--success)" stroke-width="2.5"/>
+
+        <!-- Metal Gates & Glass (SiO2) -->
+        <!-- Left NMOS Gate -->
+        <rect x="108" y="70" width="84" height="15" rx="2" fill="var(--warning)" fill-opacity="0.3" stroke="var(--warning)" stroke-width="1.5"/>
+        <text x="150" y="82" text-anchor="middle" fill="var(--foreground)" font-size="11" font-family="monospace" font-weight="700">G (Metal)</text>
+        <rect x="104" y="85" width="92" height="9" fill="var(--border)"/>
+
+        <!-- Right PMOS Gate -->
+        <rect x="408" y="70" width="84" height="15" rx="2" fill="var(--warning)" fill-opacity="0.3" stroke="var(--warning)" stroke-width="1.5"/>
+        <text x="450" y="82" text-anchor="middle" fill="var(--foreground)" font-size="11" font-family="monospace" font-weight="700">G (Metal)</text>
+        <rect x="404" y="85" width="92" height="9" fill="var(--border)"/>
+
+        <!-- Main Silicon Wafer Substrate (P-type: Si + Boron) -->
+        <rect x="14" y="94" width="572" height="114" rx="8" fill="var(--success)" fill-opacity="0.12" stroke="var(--success)" stroke-width="1.8"/>
+        <text x="150" y="196" text-anchor="middle" fill="var(--success)" font-size="12" font-family="sans-serif" font-weight="700">Wafer Base: P-type (Silicon + Boron)</text>
+
+        <!-- N-Well ("Phosphorus swimming pool") on right half for PMOS -->
+        <rect x="314" y="96" width="268" height="92" rx="6" fill="var(--primary)" fill-opacity="0.16" stroke="var(--primary)" stroke-width="1.8"/>
+        <text x="448" y="176" text-anchor="middle" fill="var(--primary)" font-size="12" font-family="sans-serif" font-weight="700">N-Well (Silicon + Phosphorus)</text>
+
+        <!-- NMOS S & D pockets (N-type: Silicon + Phosphorus) -->
+        <rect x="30" y="96" width="68" height="44" rx="4" fill="var(--primary)" fill-opacity="0.35" stroke="var(--primary)" stroke-width="1.8"/>
+        <text x="64" y="116" text-anchor="middle" fill="var(--foreground)" font-size="12" font-family="monospace" font-weight="700">N (S)</text>
+        <text x="64" y="131" text-anchor="middle" fill="var(--primary)" font-size="11" font-family="sans-serif">Phos</text>
+
+        <rect x="202" y="96" width="68" height="44" rx="4" fill="var(--primary)" fill-opacity="0.35" stroke="var(--primary)" stroke-width="1.8"/>
+        <text x="236" y="116" text-anchor="middle" fill="var(--foreground)" font-size="12" font-family="monospace" font-weight="700">N (D)</text>
+        <text x="236" y="131" text-anchor="middle" fill="var(--primary)" font-size="11" font-family="sans-serif">Phos</text>
+
+        <!-- NMOS label -->
+        <text x="150" y="122" text-anchor="middle" fill="var(--success)" font-size="12" font-family="monospace" font-weight="700">P wall</text>
+        <text x="150" y="158" text-anchor="middle" fill="var(--foreground)" font-size="12" font-family="monospace" font-weight="700">NMOS (N | P | N)</text>
+
+        <!-- PMOS D & S pockets (P-type: Silicon + Boron) inside the N-Well! -->
+        <rect x="330" y="96" width="68" height="44" rx="4" fill="var(--success)" fill-opacity="0.35" stroke="var(--success)" stroke-width="1.8"/>
+        <text x="364" y="116" text-anchor="middle" fill="var(--foreground)" font-size="12" font-family="monospace" font-weight="700">P (D)</text>
+        <text x="364" y="131" text-anchor="middle" fill="var(--success)" font-size="11" font-family="sans-serif">Boron</text>
+
+        <rect x="502" y="96" width="68" height="44" rx="4" fill="var(--success)" fill-opacity="0.35" stroke="var(--success)" stroke-width="1.8"/>
+        <text x="536" y="116" text-anchor="middle" fill="var(--foreground)" font-size="12" font-family="monospace" font-weight="700">P (S)</text>
+        <text x="536" y="131" text-anchor="middle" fill="var(--success)" font-size="11" font-family="sans-serif">Boron</text>
+
+        <!-- PMOS label -->
+        <text x="450" y="122" text-anchor="middle" fill="var(--primary)" font-size="12" font-family="monospace" font-weight="700">N wall</text>
+        <text x="450" y="158" text-anchor="middle" fill="var(--foreground)" font-size="12" font-family="monospace" font-weight="700">PMOS (P | N | P)</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

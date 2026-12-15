@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2 min-w-0">
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[var(--card-border)] text-xs">
+      <span class="font-semibold text-[var(--foreground)]">Auto-Playing Visual: Battery on Phosphorus (−) | Boron (+)</span>
+      <span id="case-badge" class="font-mono font-bold px-2 py-0.5 rounded border">Case 1: FLOWS</span>
+    </div>
+
+    <div class="w-full overflow-x-auto">
+      <canvas id="pn" width="600" height="250" class="w-full max-w-[600px] mx-auto block rounded-lg border border-[var(--card-border)]"></canvas>
+    </div>
+
+    <div class="grid grid-cols-2 gap-1.5 text-xs font-mono text-center">
+      <div id="tab-0" class="px-2 py-1 rounded border border-[var(--card-border)] bg-[var(--card)]">Case 1: (−) on Phos, (+) on Boron -> FLOWS</div>
+      <div id="tab-1" class="px-2 py-1 rounded border border-[var(--card-border)] bg-[var(--card)]">Case 2: (+) on Phos, (−) on Boron -> BLOCKED</div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('pn');
+    const ctx = canvas.getContext('2d');
+
+    let c = {};
+    function readTheme() {
+      const s = getComputedStyle(document.documentElement);
+      const get = (v, fb) => s.getPropertyValue(v).trim() || fb;
+      c = {
+        bg: get('--card', '#18181b'),
+        surface: get('--background', '#09090b'),
+        fg: get('--foreground', '#f4f4f5'),
+        muted: get('--muted-foreground', '#a1a1aa'),
+        border: get('--border', '#3f3f46'),
+        primary: get('--primary', '#3b82f6'),
+        success: get('--success', '#22c55e'),
+        warning: get('--warning', '#f59e0b'),
+        error: get('--error', '#ef4444')
+      };
+    }
+    readTheme();
+    window.addEventListener('themechange', readTheme);
+
+    const SCENE_MS = 5500;
+    const LOOP_MS = SCENE_MS * 2;
+    const t0 = performance.now();
+
+    function drawDot(x, y, sign, col, r = 8) {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = col;
+      ctx.fill();
+      ctx.font = 'bold 12px monospace';
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.fillText(sign, x, y + 4);
+    }
+
+    let lastScene = -1;
+    function updateUI(scene) {
+      const badge = document.getElementById('case-badge');
+      if (scene === 0) {
+        badge.textContent = 'Case 1: Pushed Inward -> Wall Crushed -> FLOWS!';
+        badge.style.color = c.success;
+        badge.style.borderColor = c.success;
+      } else {
+        badge.textContent = 'Case 2: Pulled Outward -> Huge Wall -> BLOCKED!';
+        badge.style.color = c.error;
+        badge.style.borderColor = c.error;
+      }
+      for (let i = 0; i < 2; i++) {
+        const el = document.getElementById(`tab-${i}`);
+        const col = i === 0 ? c.success : c.error;
+        if (i === scene) {
+          el.style.borderColor = col;
+          el.style.color = col;
+          el.style.fontWeight = '700';
+        } else {
+          el.style.borderColor = c.border;
+          el.style.color = c.muted;
+          el.style.fontWeight = '400';
+        }
+      }
+    }
+
+    function drawLoopParticles(pts, progress, count, col) {
+      let total = 0;
+      const lens = [];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const l = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+        lens.push(l);
+        total += l;
+      }
+      for (let k = 0; k < count; k++) {
+        let d = ((k / count + progress) % 1) * total;
+        for (let i = 0; i < lens.length; i++) {
+          if (d <= lens[i]) {
+            const f = d / lens[i];
+            const px = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f;
+            const py = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f;
+            drawDot(px, py, '−', col, 6.5);
+            break;
+          }
+          d -= lens[i];
+        }
+      }
+    }
+
+    function frame(now) {
+      const elapsed = (now - t0) % LOOP_MS;
+      const scene = elapsed < SCENE_MS ? 0 : 1;
+      const localT = (elapsed % SCENE_MS) / SCENE_MS;
+
+      if (scene !== lastScene) {
+        updateUI(scene);
+        lastScene = scene;
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = c.surface;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Silicon block geometry (Phosphorus left, Boron right)
+      const sx = 95, sy = 36, sw = 410, sh = 108;
+      const midX = sx + sw / 2;
+
+      // External wire loop down to Battery at bottom
+      const batY = 204;
+      const wireCol = scene === 0 ? c.success : c.border;
+      ctx.strokeStyle = wireCol;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      // Left wire: block left edge -> far left -> down -> battery left
+      ctx.moveTo(sx, sy + sh / 2);
+      ctx.lineTo(42, sy + sh / 2);
+      ctx.lineTo(42, batY);
+      ctx.lineTo(240, batY);
+      // Right wire: battery right -> far right -> up -> block right edge
+      ctx.moveTo(360, batY);
+      ctx.lineTo(558, batY);
+      ctx.lineTo(558, sy + sh / 2);
+      ctx.lineTo(sx + sw, sy + sh / 2);
+      ctx.stroke();
+
+      // Battery Box
+      ctx.beginPath();
+      ctx.roundRect(240, batY - 22, 120, 44, 8);
+      ctx.fillStyle = c.bg;
+      ctx.fill();
+      ctx.strokeStyle = scene === 0 ? c.success : c.error;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.font = 'bold 12px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = c.fg;
+      ctx.fillText('BATTERY', 300, batY - 4);
+      ctx.font = '11px sans-serif';
+      ctx.fillStyle = c.muted;
+      ctx.fillText(scene === 0 ? 'Pushes inward' : 'Pulls outward', 300, batY + 13);
+
+      // Battery terminal badges on left & right of battery
+      const leftSign  = scene === 0 ? '−' : '+';
+      const rightSign = scene === 0 ? '+' : '−';
+      const leftCol   = scene === 0 ? c.primary : c.error;
+      const rightCol  = scene === 0 ? c.success : c.error;
+
+      drawDot(224, batY, leftSign, leftCol, 12);
+      drawDot(376, batY, rightSign, rightCol, 12);
+      // Also show terminal signs right next to the left & right edges of silicon!
+      drawDot(66, sy + sh / 2, leftSign, leftCol, 12);
+      drawDot(534, sy + sh / 2, rightSign, rightCol, 12);
+
+      // Phosphorus (left half) & Boron (right half)
+      ctx.fillStyle = c.primary;
+      ctx.globalAlpha = 0.16;
+      ctx.fillRect(sx, sy, sw / 2, sh);
+      ctx.fillStyle = c.success;
+      ctx.fillRect(midX, sy, sw / 2, sh);
+      ctx.globalAlpha = 1;
+
+      ctx.strokeStyle = c.border;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(sx, sy, sw, sh);
+
+      // Labels above blocks
+      ctx.font = 'bold 12px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = c.primary;
+      ctx.fillText('PHOSPHORUS (extra −)', sx + sw / 4, sy - 10);
+      ctx.fillStyle = c.success;
+      ctx.fillText('BORON (empty + holes)', midX + sw / 4, sy - 10);
+
+      if (scene === 0) {
+        // CASE 1: FLOWING! Wall squished thin -> continuous electron flow Left -> Right -> around battery!
+        ctx.strokeStyle = c.success;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(midX, sy);
+        ctx.lineTo(midX, sy + sh);
+        ctx.stroke();
+
+        // Moving electrons through the entire silicon block (Left -> Right)
+        const speed = (now * 0.00055) % 1;
+        for (let row = 0; row < 2; row++) {
+          const ry = sy + 34 + row * 40;
+          for (let k = 0; k < 5; k++) {
+            const f = (k / 5 + speed + row * 0.1) % 1;
+            const ex = sx + 14 + f * (sw - 28);
+            drawDot(ex, ry, '−', c.primary, 7.5);
+          }
+        }
+
+        // Subtle (+) holes on Boron side being pushed leftward toward border
+        for (let k = 0; k < 3; k++) {
+          const f = (k / 3 + speed * 0.8) % 1;
+          const hx = (sx + sw - 16) - f * (sw / 2 - 24);
+          drawDot(hx, sy + 54, '+', c.success, 7);
+        }
+
+        // Electrons completing the loop through the outside wire (Right -> Battery -> Left)
+        const outerPath = [
+          [sx + sw, sy + sh / 2],
+          [558, sy + sh / 2],
+          [558, batY],
+          [388, batY]
+        ];
+        const leftPath = [
+          [212, batY],
+          [42, batY],
+          [42, sy + sh / 2],
+          [sx, sy + sh / 2]
+        ];
+        drawLoopParticles(outerPath, speed, 3, c.primary);
+        drawLoopParticles(leftPath, speed, 3, c.primary);
+
+        // Status text
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillStyle = c.success;
+        ctx.textAlign = 'center';
+        ctx.fillText('Wall crushed! Electrons push straight across & loop through battery!', 300, sy + sh + 20);
+      } else {
+        // CASE 2: BLOCKED! Smoothly widen the dead wall and pull charges to the outer edges!
+        const widen = Math.min(1, localT * 2.2); // pulls apart over first ~2.5s, holds wide!
+        const wallHalf = 22 + widen * 72; // stretches up to 188px wide!
+
+        // Huge empty dead wall in the center
+        ctx.fillStyle = c.error;
+        ctx.globalAlpha = 0.18;
+        ctx.fillRect(midX - wallHalf, sy + 2, wallHalf * 2, sh - 4);
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = c.error;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 4]);
+        ctx.strokeRect(midX - wallHalf, sy + 2, wallHalf * 2, sh - 4);
+        ctx.setLineDash([]);
+
+        ctx.font = 'bold 13px monospace';
+        ctx.fillStyle = c.error;
+        ctx.textAlign = 'center';
+        ctx.fillText('GIANT EMPTY WALL', midX, sy + sh / 2 - 4);
+        ctx.font = '12px sans-serif';
+        ctx.fillText('0 charges here -> BLOCKED', midX, sy + sh / 2 + 16);
+
+        // (−) electrons pulled tightly to the FAR LEFT edge toward (+) terminal!
+        const eMaxX = midX - wallHalf - 12;
+        const eCols = [sx + 18, Math.max(sx + 34, eMaxX - 18), Math.max(sx + 50, eMaxX)];
+        [sy + 30, sy + 56, sy + 82].forEach((ry, ri) => {
+          const ex = sx + 18 + ((eMaxX - (sx + 18)) * ((ri % 2) * 0.55 + 0.15));
+          drawDot(ex, ry, '−', c.primary, 7.5);
+          if (eMaxX - sx > 42) drawDot(sx + 18, ry, '−', c.primary, 7.5);
+        });
+
+        // (+) holes pulled tightly to the FAR RIGHT edge toward (−) terminal!
+        const hMinX = midX + wallHalf + 12;
+        [sy + 30, sy + 56, sy + 82].forEach((ry, ri) => {
+          const hx = (sx + sw - 18) - (((sx + sw - 18) - hMinX) * ((ri % 2) * 0.55 + 0.15));
+          drawDot(hx, ry, '+', c.success, 7.5);
+          if ((sx + sw) - hMinX > 42) drawDot(sx + sw - 18, ry, '+', c.success, 7.5);
+        });
+
+        // Status text
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillStyle = c.error;
+        ctx.textAlign = 'center';
+        ctx.fillText('Both sides pulled toward the battery wires -> Giant empty gap -> ZERO flow!', 300, sy + sh + 20);
+      }
+
+      // Bottom progress bar
+      ctx.fillStyle = c.border;
+      ctx.fillRect(0, canvas.height - 4, canvas.width, 4);
+      ctx.fillStyle = scene === 0 ? c.success : c.error;
+      ctx.fillRect(0, canvas.height - 4, canvas.width * (elapsed / LOOP_MS), 4);
+
+      requestAnimationFrame(frame);
+    }
+
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

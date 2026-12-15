@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-1.5 space-y-1.5 min-w-0">
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-[var(--card-border)] text-xs">
+      <span class="font-semibold text-[var(--foreground)]">NMOS — 0. Bare Silicon (No Battery, No Gate, Nothing Attached)</span>
+      <span class="font-mono font-bold text-[var(--muted-foreground)]">Two Equal Small Walls · Calm (0 Flow)</span>
+    </div>
+    <div class="w-full overflow-x-auto">
+      <canvas id="cv" width="600" height="170" class="w-full max-w-[600px] mx-auto block rounded-lg border border-[var(--card-border)]"></canvas>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('cv');
+    const ctx = canvas.getContext('2d');
+    let c = {};
+    function readTheme() {
+      const s = getComputedStyle(document.documentElement);
+      const get = (v, fb) => s.getPropertyValue(v).trim() || fb;
+      c = {
+        bg: get('--card', '#18181b'),
+        surface: get('--background', '#09090b'),
+        fg: get('--foreground', '#f4f4f5'),
+        muted: get('--muted-foreground', '#a1a1aa'),
+        border: get('--border', '#3f3f46'),
+        primary: get('--primary', '#3b82f6'),
+        success: get('--success', '#22c55e'),
+        warning: get('--warning', '#f59e0b'),
+        error: get('--error', '#ef4444')
+      };
+    }
+    readTheme();
+    window.addEventListener('themechange', readTheme);
+
+    function drawDot(x, y, sign, col, r = 7.5) {
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = col; ctx.fill();
+      ctx.font = 'bold 12px monospace'; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+      ctx.fillText(sign, x, y + 4);
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = c.surface; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const sx = 50, sy = 24, sw = 500, sh = 112;
+      const pW = 140, pH = 74;
+
+      // Boron wafer body (middle + bottom)
+      ctx.beginPath(); ctx.roundRect(sx, sy, sw, sh, 8);
+      ctx.fillStyle = c.success; ctx.globalAlpha = 0.12; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = c.border; ctx.lineWidth = 2; ctx.stroke();
+
+      // Left Phos & Right Phos pockets
+      ctx.fillStyle = c.primary; ctx.globalAlpha = 0.24;
+      ctx.fillRect(sx + 2, sy + 2, pW - 2, pH);
+      ctx.fillRect(sx + sw - pW, sy + 2, pW - 2, pH);
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = c.primary; ctx.lineWidth = 2;
+      ctx.strokeRect(sx + 2, sy + 2, pW - 2, pH);
+      ctx.strokeRect(sx + sw - pW, sy + 2, pW - 2, pH);
+
+      // Two SMALL, EQUAL, SYMMETRIC walls at Left border & Right border!
+      const wallW = 24;
+      // Left wall (straddling sx + pW)
+      ctx.fillStyle = c.warning; ctx.globalAlpha = 0.22;
+      ctx.fillRect(sx + pW - wallW / 2, sy + 2, wallW, pH);
+      ctx.fillRect(sx + sw - pW - wallW / 2, sy + 2, wallW, pH);
+      ctx.globalAlpha = 1;
+
+      ctx.strokeStyle = c.warning; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
+      ctx.strokeRect(sx + pW - wallW / 2, sy + 2, wallW, pH);
+      ctx.strokeRect(sx + sw - pW - wallW / 2, sy + 2, wallW, pH);
+      ctx.setLineDash([]);
+
+      // Wall labels
+      ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = c.warning;
+      ctx.fillText('Small', sx + pW, sy - 6);
+      ctx.fillText('Small', sx + sw - pW, sy - 6);
+
+      // Zone Titles
+      ctx.font = 'bold 12px monospace'; ctx.fillStyle = c.fg;
+      ctx.fillText('Phos (− − −)', sx + pW / 2 - 4, sy + 20);
+      ctx.fillText('Boron (+ + + +)', 300, sy + 20);
+      ctx.fillText('Phos (− − −)', sx + sw - pW / 2 + 4, sy + 20);
+
+      // Calm (−) electrons inside Left Phos
+      [sx + 28, sx + 60, sx + 92].forEach((x) => {
+        drawDot(x, sy + 42, '−', c.primary, 7);
+        drawDot(x + 12, sy + 62, '−', c.primary, 7);
+      });
+
+      // Calm (+) holes inside Middle Boron (staying clear of both thin walls)
+      [234, 278, 322, 366].forEach((x) => {
+        drawDot(x, sy + 44, '+', c.success, 7);
+      });
+      [256, 300, 344].forEach((x) => {
+        drawDot(x, sy + 68, '+', c.success, 7);
+      });
+
+      // Calm (−) electrons inside Right Phos
+      [sx + sw - 92, sx + sw - 60, sx + sw - 28].forEach((x) => {
+        drawDot(x, sy + 42, '−', c.primary, 7);
+        drawDot(x - 12, sy + 62, '−', c.primary, 7);
+      });
+
+      // Bottom summary text
+      ctx.font = 'bold 12px sans-serif'; ctx.fillStyle = c.muted; ctx.textAlign = 'center';
+      ctx.fillText('Two equal, tiny border walls settle naturally and STOP. Nothing moves; nothing grows.', 300, sy + sh - 12);
+    }
+
+    draw();
+    window.addEventListener('themechange', () => { readTheme(); draw(); });
+  </script>
+</body>
+</html>
